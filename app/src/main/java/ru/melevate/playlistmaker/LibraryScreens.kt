@@ -1,0 +1,52 @@
+package ru.melevate.playlistmaker
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+
+@Composable
+fun libraryModel(): LibraryViewModel {
+    val activity = LocalContext.current as ComponentActivity
+    return remember(activity) { ViewModelProvider(activity)[LibraryViewModel::class.java] }
+}
+
+@Composable
+fun LibraryScreen(onCreate: () -> Unit) {
+    val model = libraryModel()
+    val playlists by model.playlists.collectAsState(initial = emptyList())
+    Box(Modifier.fillMaxWidth().weightInColumn()) {
+        LazyColumn(Modifier.fillMaxSize().padding(bottom = 72.dp)) {
+            items(playlists, key = { it.playlist.id }) { item ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                    Text(item.playlist.name, style = MaterialTheme.typography.titleMedium)
+                    Text(pluralStringResource(R.plurals.track_count, item.trackCount, item.trackCount))
+                }
+            }
+        }
+        FloatingActionButton(onClick = onCreate, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(8.dp)) { Text("+") }
+    }
+}
+
+// This modifier fills the remaining content area when hosted in the main column.
+private fun Modifier.weightInColumn(): Modifier = this.fillMaxHeight(0.8f)
+
+@Composable
+fun CreatePlaylistScreen(onSaved: () -> Unit) {
+    val model = libraryModel()
+    var name by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
+    Button(onClick = { model.create(name, description, onSaved) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
+}

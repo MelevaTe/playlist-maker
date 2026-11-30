@@ -1,0 +1,15 @@
+package ru.melevate.playlistmaker
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
+class LibraryViewModel(application: Application) : AndroidViewModel(application) {
+    private val dao = LibraryDatabase.get(application).libraryDao()
+    val playlists = dao.playlists()
+    fun create(name: String, description: String, onSaved: () -> Unit) {
+        if (name.isBlank()) return
+        viewModelScope.launch { dao.createPlaylist(PlaylistEntity(name = name.trim(), description = description.trim())); onSaved() }
+    }
+}

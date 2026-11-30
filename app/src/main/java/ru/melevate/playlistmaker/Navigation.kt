@@ -1,8 +1,9 @@
 package ru.melevate.playlistmaker
 
-enum class Screen { HOME, SEARCH, LIBRARY, SETTINGS }
+enum class Screen { HOME, SEARCH, LIBRARY, SETTINGS, NEW_PLAYLIST }
 
 fun navigateBack(screen: Screen): Screen = when (screen) {
     Screen.HOME -> Screen.HOME
     Screen.SEARCH, Screen.LIBRARY, Screen.SETTINGS -> Screen.HOME
+    Screen.NEW_PLAYLIST -> Screen.LIBRARY
 }
