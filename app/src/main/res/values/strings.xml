@@ -13,7 +13,7 @@
     <string name="email_subject">Вопрос о Playlist Maker</string>
     <string name="email_body">Здравствуйте! У меня вопрос о приложении Playlist Maker.</string>
     <string name="user_agreement">Пользовательское соглашение</string>
-    <string name="agreement_url">https://yandex.ru/legal/practicum_offer/</string>
+    <string name="agreement_url">https://yandex.ru/legal/praktikum_termsofuse/</string>
     <string name="search_error">Не удалось загрузить треки. Проверьте подключение к интернету.</string>
     <string name="retry">Обновить</string>
     <string name="no_results">Ничего не найдено</string>
