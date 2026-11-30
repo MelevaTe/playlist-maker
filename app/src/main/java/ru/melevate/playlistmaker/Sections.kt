@@ -15,59 +15,42 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.ViewModelProvider
 
 @Composable
 fun SearchScreen() {
     var query by rememberSaveable { mutableStateOf("") }
-    var lastQuery by rememberSaveable { mutableStateOf("") }
-    var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
-    var searched by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    var searchJob by remember { mutableStateOf<Job?>(null) }
-    val repository = remember { ItunesTracksRepository() }
-    fun search(term: String) {
-        if (term.isBlank() || loading) return
-        lastQuery = term
-        searchJob = scope.launch {
-            loading = true
-            error = false
-            searched = true
-            try { tracks = repository.search(term) }
-            catch (e: CancellationException) { throw e }
-            catch (_: Exception) { error = true; tracks = emptyList() }
-            finally { loading = false }
-        }
-    }
+    val activity = LocalContext.current as ComponentActivity
+    val model = remember(activity) { ViewModelProvider(activity)[SearchViewModel::class.java] }
+    val state by model.state.collectAsState()
     OutlinedTextField(
         value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, label = { Text(stringResource(R.string.search)) },
         trailingIcon = {
-            if (query.isNotEmpty()) TextButton(onClick = { searchJob?.cancel(); query = ""; tracks = emptyList(); searched = false; error = false }) {
+            if (query.isNotEmpty()) TextButton(onClick = { query = ""; model.clear() }) {
                 Text(stringResource(R.string.clear))
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { search(query) })
+        keyboardActions = KeyboardActions(onSearch = { model.search(query) })
     )
-    Button(onClick = { search(query) }, enabled = !loading && query.isNotBlank()) { Text(stringResource(R.string.search)) }
-    when {
-        loading -> CircularProgressIndicator()
-        error -> {
+    Button(onClick = { model.search(query) }, enabled = state !is SearchState.Searching && query.isNotBlank()) { Text(stringResource(R.string.search)) }
+    when (val current = state) {
+        SearchState.Initial -> Unit
+        SearchState.Searching -> CircularProgressIndicator()
+        SearchState.Fail -> {
             Text(stringResource(R.string.search_error))
-            Button(onClick = { search(lastQuery) }) { Text(stringResource(R.string.retry)) }
+            Button(onClick = { model.retry() }) { Text(stringResource(R.string.retry)) }
         }
-        searched && tracks.isEmpty() -> Text(stringResource(R.string.no_results))
-        else -> LazyColumn { items(tracks, key = { it.id }) { track ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(track.title, style = MaterialTheme.typography.titleMedium)
-                Text("${track.artist} · ${formatDuration(track.durationMs)}")
-            }
-        } }
+        is SearchState.Success -> if (current.tracks.isEmpty()) Text(stringResource(R.string.no_results)) else {
+            LazyColumn { items(current.tracks, key = { it.id }) { track ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(track.title, style = MaterialTheme.typography.titleMedium)
+                    Text("${track.artist} · ${formatDuration(track.durationMs)}")
+                }
+            } }
+        }
     }
 }
 
