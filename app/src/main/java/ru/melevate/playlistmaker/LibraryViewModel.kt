@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = LibraryDatabase.get(application).libraryDao()
     val playlists = dao.playlists()
+    val favorites = dao.favorites()
     fun observePlaylist(id: Long) = dao.observePlaylist(id)
     fun playlistTracks(id: Long) = dao.playlistTracks(id)
     fun observeTrack(id: Long) = dao.observeTrack(id)
