@@ -2,14 +2,36 @@ package ru.melevate.playlistmaker
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Text(stringResource(R.string.app_name)) } }
+        setContent { MaterialTheme { PlaylistHost() } }
+    }
+}
+
+@Composable
+fun PlaylistHost() {
+    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    BackHandler(enabled = screen != Screen.HOME) { screen = navigateBack(screen) }
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (screen == Screen.HOME) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            Button(onClick = { screen = Screen.SEARCH }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.search)) }
+            Button(onClick = { screen = Screen.LIBRARY }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.library)) }
+            Button(onClick = { screen = Screen.SETTINGS }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
+        } else {
+            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
+            Button(onClick = { screen = navigateBack(screen) }) { Text(stringResource(R.string.back)) }
+        }
     }
 }
