@@ -27,4 +27,13 @@
         <item quantity="many">%d треков</item>
         <item quantity="other">%d трека</item>
     </plurals>
+    <string name="track_details">Трек</string>
+    <string name="add_favorite">В избранное</string>
+    <string name="remove_favorite">Убрать из избранного</string>
+    <string name="add_to_playlist">Добавить в плейлист</string>
+    <string name="no_playlists">Сначала создайте плейлист</string>
+    <string name="play">Слушать фрагмент</string>
+    <string name="pause">Пауза</string>
+    <string name="no_preview">Фрагмент недоступен</string>
+    <string name="cover_description">Обложка трека</string>
 </resources>

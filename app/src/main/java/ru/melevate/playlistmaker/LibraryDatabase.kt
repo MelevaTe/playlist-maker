@@ -2,10 +2,12 @@ package ru.melevate.playlistmaker
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tracks")
-data class TrackEntity(@PrimaryKey val id: Long, val title: String, val artist: String, val durationMs: Long, val artworkUrl: String, val isFavorite: Boolean = false)
+data class TrackEntity(@PrimaryKey val id: Long, val title: String, val artist: String, val durationMs: Long, val artworkUrl: String, val isFavorite: Boolean = false, @ColumnInfo(defaultValue = "''") val previewUrl: String = "")
 
 @Entity(tableName = "playlists")
 data class PlaylistEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val description: String)
@@ -28,6 +30,7 @@ abstract class LibraryDao {
     @Query("SELECT tracks.* FROM tracks INNER JOIN playlist_tracks ON tracks.id = playlist_tracks.trackId WHERE playlist_tracks.playlistId = :playlistId")
     abstract fun playlistTracks(playlistId: Long): Flow<List<TrackEntity>>
     @Query("SELECT * FROM tracks WHERE isFavorite = 1") abstract fun favorites(): Flow<List<TrackEntity>>
+    @Query("SELECT * FROM tracks WHERE id = :id") abstract fun observeTrack(id: Long): Flow<TrackEntity?>
     @Query("SELECT * FROM tracks WHERE id = :id") abstract suspend fun track(id: Long): TrackEntity?
     @Upsert abstract suspend fun putTrack(track: TrackEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) abstract suspend fun insertCrossRef(ref: PlaylistTrackEntity)
@@ -51,13 +54,16 @@ abstract class LibraryDao {
     }
 }
 
-@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 1, exportSchema = false)
+@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 2, exportSchema = false)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun libraryDao(): LibraryDao
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE tracks ADD COLUMN previewUrl TEXT NOT NULL DEFAULT ''") }
+        }
         @Volatile private var instance: LibraryDatabase? = null
         fun get(context: Context): LibraryDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "playlist-maker.db").build().also { instance = it }
+            instance ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "playlist-maker.db").addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }

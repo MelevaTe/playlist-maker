@@ -3,6 +3,7 @@ package ru.melevate.playlistmaker
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,7 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
 
 @Composable
-fun SearchScreen() {
+fun SearchScreen(onTrack: (Track) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val activity = LocalContext.current as ComponentActivity
     val model = remember(activity) { ViewModelProvider(activity)[SearchViewModel::class.java] }
@@ -45,7 +46,7 @@ fun SearchScreen() {
         }
         is SearchState.Success -> if (current.tracks.isEmpty()) Text(stringResource(R.string.no_results)) else {
             LazyColumn { items(current.tracks, key = { it.id }) { track ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { onTrack(track) }.padding(vertical = 8.dp)) {
                     Text(track.title, style = MaterialTheme.typography.titleMedium)
                     Text("${track.artist} · ${formatDuration(track.durationMs)}")
                 }

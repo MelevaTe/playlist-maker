@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun PlaylistHost() {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    var selectedTrack by rememberSaveable { mutableStateOf<Track?>(null) }
     BackHandler(enabled = screen != Screen.HOME) { screen = navigateBack(screen) }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (screen == Screen.HOME) {
@@ -30,12 +31,13 @@ fun PlaylistHost() {
             Button(onClick = { screen = Screen.LIBRARY }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.library)) }
             Button(onClick = { screen = Screen.SETTINGS }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
         } else {
-            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.NEW_PLAYLIST -> R.string.new_playlist; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.NEW_PLAYLIST -> R.string.new_playlist; Screen.TRACK -> R.string.track_details; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
             when (screen) {
-                Screen.SEARCH -> SearchScreen()
+                Screen.SEARCH -> SearchScreen(onTrack = { selectedTrack = it; screen = Screen.TRACK })
                 Screen.LIBRARY -> LibraryScreen(onCreate = { screen = Screen.NEW_PLAYLIST })
                 Screen.NEW_PLAYLIST -> CreatePlaylistScreen(onSaved = { screen = Screen.LIBRARY })
                 Screen.SETTINGS -> SettingsScreen()
+                Screen.TRACK -> selectedTrack?.let { TrackScreen(it) }
                 else -> Unit
             }
             Button(onClick = { screen = navigateBack(screen) }) { Text(stringResource(R.string.back)) }
