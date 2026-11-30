@@ -34,10 +34,11 @@ fun PlaylistHost() {
             Button(onClick = { screen = Screen.LIBRARY }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.library)) }
             Button(onClick = { screen = Screen.SETTINGS }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
         } else {
-            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.NEW_PLAYLIST -> R.string.new_playlist; Screen.TRACK -> R.string.track_details; Screen.PLAYLIST -> R.string.playlist_details; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.NEW_PLAYLIST -> R.string.new_playlist; Screen.TRACK -> R.string.track_details; Screen.PLAYLIST -> R.string.playlist_details; Screen.FAVORITES -> R.string.favorites; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
             when (screen) {
                 Screen.SEARCH -> SearchScreen(onTrack = { selectedTrack = it; trackOrigin = Screen.SEARCH; screen = Screen.TRACK })
-                Screen.LIBRARY -> LibraryScreen(onCreate = { screen = Screen.NEW_PLAYLIST }, onPlaylist = { selectedPlaylistId = it; screen = Screen.PLAYLIST })
+                Screen.LIBRARY -> LibraryScreen(onCreate = { screen = Screen.NEW_PLAYLIST }, onPlaylist = { selectedPlaylistId = it; screen = Screen.PLAYLIST }, onFavorites = { screen = Screen.FAVORITES })
+                Screen.FAVORITES -> FavoritesScreen(onTrack = { selectedTrack = it; trackOrigin = Screen.FAVORITES; screen = Screen.TRACK })
                 Screen.PLAYLIST -> PlaylistDetailsScreen(selectedPlaylistId, onTrack = { selectedTrack = it; trackOrigin = Screen.PLAYLIST; screen = Screen.TRACK })
                 Screen.NEW_PLAYLIST -> CreatePlaylistScreen(onSaved = { screen = Screen.LIBRARY })
                 Screen.SETTINGS -> SettingsScreen()

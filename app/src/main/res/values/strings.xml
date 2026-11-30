@@ -37,4 +37,7 @@
     <string name="no_preview">Фрагмент недоступен</string>
     <string name="cover_description">Обложка трека</string>
     <string name="playlist_details">Плейлист</string>
+    <string name="history">Вы искали</string>
+    <string name="clear_history">Очистить историю</string>
+    <string name="favorites">Избранное</string>
 </resources>

@@ -18,6 +18,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun SearchScreen(onTrack: (Track) -> Unit) {
@@ -25,6 +27,10 @@ fun SearchScreen(onTrack: (Track) -> Unit) {
     val activity = LocalContext.current as ComponentActivity
     val model = remember(activity) { ViewModelProvider(activity)[SearchViewModel::class.java] }
     val state by model.state.collectAsState()
+    val history = remember(activity) { SearchHistory(activity.applicationContext) }
+    val historyTracks by history.tracks.collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    fun selectTrack(track: Track) { activity.lifecycleScope.launch { history.add(track) }; onTrack(track) }
     OutlinedTextField(
         value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, label = { Text(stringResource(R.string.search)) },
@@ -38,7 +44,15 @@ fun SearchScreen(onTrack: (Track) -> Unit) {
     )
     Button(onClick = { model.search(query) }, enabled = state !is SearchState.Searching && query.isNotBlank()) { Text(stringResource(R.string.search)) }
     when (val current = state) {
-        SearchState.Initial -> Unit
+        SearchState.Initial -> if (historyTracks.isNotEmpty() && query.isBlank()) {
+            Text(stringResource(R.string.history), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { scope.launch { history.clear() } }) { Text(stringResource(R.string.clear_history)) }
+            LazyColumn { items(historyTracks, key = { it.id }) { track ->
+                Column(Modifier.fillMaxWidth().clickable { selectTrack(track) }.padding(vertical = 8.dp)) {
+                    Text(track.title); Text("${track.artist} · ${formatDuration(track.durationMs)}")
+                }
+            } }
+        }
         SearchState.Searching -> CircularProgressIndicator()
         SearchState.Fail -> {
             Text(stringResource(R.string.search_error))
@@ -46,7 +60,7 @@ fun SearchScreen(onTrack: (Track) -> Unit) {
         }
         is SearchState.Success -> if (current.tracks.isEmpty()) Text(stringResource(R.string.no_results)) else {
             LazyColumn { items(current.tracks, key = { it.id }) { track ->
-                Column(Modifier.fillMaxWidth().clickable { onTrack(track) }.padding(vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { selectTrack(track) }.padding(vertical = 8.dp)) {
                     Text(track.title, style = MaterialTheme.typography.titleMedium)
                     Text("${track.artist} · ${formatDuration(track.durationMs)}")
                 }
