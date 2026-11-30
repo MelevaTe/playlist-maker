@@ -23,7 +23,10 @@ class MainActivity : ComponentActivity() {
 fun PlaylistHost() {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var selectedTrack by rememberSaveable { mutableStateOf<Track?>(null) }
-    BackHandler(enabled = screen != Screen.HOME) { screen = navigateBack(screen) }
+    var selectedPlaylistId by rememberSaveable { mutableLongStateOf(0L) }
+    var trackOrigin by rememberSaveable { mutableStateOf(Screen.SEARCH) }
+    fun goBack() { screen = if (screen == Screen.TRACK) trackOrigin else navigateBack(screen) }
+    BackHandler(enabled = screen != Screen.HOME) { goBack() }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (screen == Screen.HOME) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
@@ -31,16 +34,17 @@ fun PlaylistHost() {
             Button(onClick = { screen = Screen.LIBRARY }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.library)) }
             Button(onClick = { screen = Screen.SETTINGS }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
         } else {
-            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.NEW_PLAYLIST -> R.string.new_playlist; Screen.TRACK -> R.string.track_details; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.NEW_PLAYLIST -> R.string.new_playlist; Screen.TRACK -> R.string.track_details; Screen.PLAYLIST -> R.string.playlist_details; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
             when (screen) {
-                Screen.SEARCH -> SearchScreen(onTrack = { selectedTrack = it; screen = Screen.TRACK })
-                Screen.LIBRARY -> LibraryScreen(onCreate = { screen = Screen.NEW_PLAYLIST })
+                Screen.SEARCH -> SearchScreen(onTrack = { selectedTrack = it; trackOrigin = Screen.SEARCH; screen = Screen.TRACK })
+                Screen.LIBRARY -> LibraryScreen(onCreate = { screen = Screen.NEW_PLAYLIST }, onPlaylist = { selectedPlaylistId = it; screen = Screen.PLAYLIST })
+                Screen.PLAYLIST -> PlaylistDetailsScreen(selectedPlaylistId, onTrack = { selectedTrack = it; trackOrigin = Screen.PLAYLIST; screen = Screen.TRACK })
                 Screen.NEW_PLAYLIST -> CreatePlaylistScreen(onSaved = { screen = Screen.LIBRARY })
                 Screen.SETTINGS -> SettingsScreen()
                 Screen.TRACK -> selectedTrack?.let { TrackScreen(it) }
                 else -> Unit
             }
-            Button(onClick = { screen = navigateBack(screen) }) { Text(stringResource(R.string.back)) }
+            Button(onClick = { goBack() }) { Text(stringResource(R.string.back)) }
         }
     }
 }

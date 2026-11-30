@@ -22,13 +22,13 @@ fun libraryModel(): LibraryViewModel {
 }
 
 @Composable
-fun LibraryScreen(onCreate: () -> Unit) {
+fun LibraryScreen(onCreate: () -> Unit, onPlaylist: (Long) -> Unit) {
     val model = libraryModel()
     val playlists by model.playlists.collectAsState(initial = emptyList())
     Box(Modifier.fillMaxWidth().weightInColumn()) {
         LazyColumn(Modifier.fillMaxSize().padding(bottom = 72.dp)) {
             items(playlists, key = { it.playlist.id }) { item ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { onPlaylist(item.playlist.id) }.padding(vertical = 12.dp)) {
                     Text(item.playlist.name, style = MaterialTheme.typography.titleMedium)
                     Text(pluralStringResource(R.plurals.track_count, item.trackCount, item.trackCount))
                 }
@@ -49,4 +49,22 @@ fun CreatePlaylistScreen(onSaved: () -> Unit) {
     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
     Button(onClick = { model.create(name, description, onSaved) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
+}
+
+@Composable
+fun PlaylistDetailsScreen(id: Long, onTrack: (Track) -> Unit) {
+    val model = libraryModel()
+    val playlist by remember(id) { model.observePlaylist(id) }.collectAsState(initial = null)
+    val tracks by remember(id) { model.playlistTracks(id) }.collectAsState(initial = emptyList())
+    playlist?.let { Text(it.name, style = MaterialTheme.typography.headlineSmall); Text(it.description) }
+    LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
+        items(tracks, key = { it.id }) { item ->
+            Column(Modifier.fillMaxWidth().clickable {
+                onTrack(Track(item.id, item.title, item.artist, item.durationMs, item.artworkUrl, item.previewUrl, item.isFavorite))
+            }.padding(vertical = 12.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                Text("${item.artist} · ${formatDuration(item.durationMs)}")
+            }
+        }
+    }
 }
