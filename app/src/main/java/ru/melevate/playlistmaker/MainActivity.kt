@@ -31,6 +31,11 @@ fun PlaylistHost() {
             Button(onClick = { screen = Screen.SETTINGS }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
         } else {
             Text(stringResource(when (screen) { Screen.SEARCH -> R.string.search; Screen.LIBRARY -> R.string.library; Screen.SETTINGS -> R.string.settings; Screen.HOME -> R.string.app_name }), style = MaterialTheme.typography.headlineMedium)
+            when (screen) {
+                Screen.SEARCH -> SearchScreen()
+                Screen.SETTINGS -> SettingsScreen()
+                else -> Unit
+            }
             Button(onClick = { screen = navigateBack(screen) }) { Text(stringResource(R.string.back)) }
         }
     }

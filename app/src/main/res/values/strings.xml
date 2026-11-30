@@ -4,4 +4,17 @@
     <string name="library">Медиатека</string>
     <string name="settings">Настройки</string>
     <string name="back">Назад</string>
+    <string name="clear">Очистить</string>
+    <string name="share_app">Поделиться приложением</string>
+    <string name="share_title">Поделиться</string>
+    <string name="share_text">Попробуйте Playlist Maker</string>
+    <string name="contact_developers">Написать разработчикам</string>
+    <string name="support_email">support@practicum.yandex.ru</string>
+    <string name="email_subject">Вопрос о Playlist Maker</string>
+    <string name="email_body">Здравствуйте! У меня вопрос о приложении Playlist Maker.</string>
+    <string name="user_agreement">Пользовательское соглашение</string>
+    <string name="agreement_url">https://yandex.ru/legal/practicum_offer/</string>
+    <string name="search_error">Не удалось загрузить треки. Проверьте подключение к интернету.</string>
+    <string name="retry">Обновить</string>
+    <string name="no_results">Ничего не найдено</string>
 </resources>
