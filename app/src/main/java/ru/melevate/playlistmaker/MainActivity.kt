@@ -39,7 +39,7 @@ fun PlaylistHost() {
                 Screen.SEARCH -> SearchScreen(onTrack = { selectedTrack = it; trackOrigin = Screen.SEARCH; screen = Screen.TRACK })
                 Screen.LIBRARY -> LibraryScreen(onCreate = { screen = Screen.NEW_PLAYLIST }, onPlaylist = { selectedPlaylistId = it; screen = Screen.PLAYLIST }, onFavorites = { screen = Screen.FAVORITES })
                 Screen.FAVORITES -> FavoritesScreen(onTrack = { selectedTrack = it; trackOrigin = Screen.FAVORITES; screen = Screen.TRACK })
-                Screen.PLAYLIST -> PlaylistDetailsScreen(selectedPlaylistId, onTrack = { selectedTrack = it; trackOrigin = Screen.PLAYLIST; screen = Screen.TRACK })
+                Screen.PLAYLIST -> PlaylistDetailsScreen(selectedPlaylistId, onDeleted = { screen = Screen.LIBRARY }, onTrack = { selectedTrack = it; trackOrigin = Screen.PLAYLIST; screen = Screen.TRACK })
                 Screen.NEW_PLAYLIST -> CreatePlaylistScreen(onSaved = { screen = Screen.LIBRARY })
                 Screen.SETTINGS -> SettingsScreen()
                 Screen.TRACK -> selectedTrack?.let { TrackScreen(it) }

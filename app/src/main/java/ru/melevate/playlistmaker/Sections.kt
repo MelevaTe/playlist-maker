@@ -9,6 +9,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -34,9 +37,10 @@ fun SearchScreen(onTrack: (Track) -> Unit) {
     OutlinedTextField(
         value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, label = { Text(stringResource(R.string.search)) },
+        leadingIcon = { IconButton(onClick = { model.search(query) }, enabled = query.isNotBlank()) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) } },
         trailingIcon = {
-            if (query.isNotEmpty()) TextButton(onClick = { query = ""; model.clear() }) {
-                Text(stringResource(R.string.clear))
+            if (query.isNotEmpty()) IconButton(onClick = { query = ""; model.clear() }) {
+                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.clear))
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

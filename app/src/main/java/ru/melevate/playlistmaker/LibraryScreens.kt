@@ -22,21 +22,51 @@ fun libraryModel(): LibraryViewModel {
     return remember(activity) { ViewModelProvider(activity)[LibraryViewModel::class.java] }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(onCreate: () -> Unit, onPlaylist: (Long) -> Unit, onFavorites: () -> Unit) {
     val model = libraryModel()
+    val context = LocalContext.current
     val playlists by model.playlists.collectAsState(initial = emptyList())
+    var selected by remember { mutableStateOf<PlaylistEntity?>(null) }
+    var deleteConfirm by remember { mutableStateOf<PlaylistEntity?>(null) }
+    var mergeTarget by remember { mutableStateOf<PlaylistEntity?>(null) }
+    val mergedFormat = stringResource(R.string.merged)
     Box(Modifier.fillMaxWidth().weightInColumn()) {
         LazyColumn(Modifier.fillMaxSize().padding(bottom = 72.dp)) {
             item { TextButton(onClick = onFavorites) { Text(stringResource(R.string.favorites)) } }
             items(playlists, key = { it.playlist.id }) { item ->
-                Column(Modifier.fillMaxWidth().clickable { onPlaylist(item.playlist.id) }.padding(vertical = 12.dp)) {
+                Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onPlaylist(item.playlist.id) }, onLongClick = { selected = item.playlist }).padding(vertical = 12.dp)) {
                     Text(item.playlist.name, style = MaterialTheme.typography.titleMedium)
                     Text(pluralStringResource(R.plurals.track_count, item.trackCount, item.trackCount))
                 }
             }
         }
         FloatingActionButton(onClick = onCreate, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(8.dp)) { Text("+") }
+    }
+    selected?.let { source ->
+        ModalBottomSheet(onDismissRequest = { selected = null }) {
+            TextButton(onClick = { deleteConfirm = source; selected = null }) { Text(stringResource(R.string.delete_playlist)) }
+            Text(stringResource(R.string.merge_playlist), modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+            playlists.filter { it.playlist.id != source.id }.forEach { item ->
+                Text(item.playlist.name, modifier = Modifier.fillMaxWidth().clickable { mergeTarget = item.playlist }.padding(16.dp))
+            }
+        }
+        mergeTarget?.let { target ->
+            AlertDialog(onDismissRequest = { mergeTarget = null }, title = { Text(stringResource(R.string.merge)) },
+                text = { Text(stringResource(R.string.merge_confirm, source.name, target.name)) },
+                confirmButton = { TextButton(onClick = {
+                    model.merge(source.id, target.id) { android.widget.Toast.makeText(context, mergedFormat.format(source.name, target.name), android.widget.Toast.LENGTH_SHORT).show() }
+                    mergeTarget = null; selected = null
+                }) { Text(stringResource(R.string.merge)) } },
+                dismissButton = { TextButton(onClick = { mergeTarget = null }) { Text(stringResource(R.string.cancel)) } })
+        }
+    }
+    deleteConfirm?.let { playlist ->
+        AlertDialog(onDismissRequest = { deleteConfirm = null }, title = { Text(stringResource(R.string.delete_playlist)) },
+            text = { Text(stringResource(R.string.delete_playlist_confirm, playlist.name)) },
+            confirmButton = { TextButton(onClick = { model.deletePlaylist(playlist.id); deleteConfirm = null }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { deleteConfirm = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
 
@@ -53,21 +83,37 @@ fun CreatePlaylistScreen(onSaved: () -> Unit) {
     Button(onClick = { model.create(name, description, onSaved) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun PlaylistDetailsScreen(id: Long, onTrack: (Track) -> Unit) {
+fun PlaylistDetailsScreen(id: Long, onDeleted: () -> Unit, onTrack: (Track) -> Unit) {
     val model = libraryModel()
     val playlist by remember(id) { model.observePlaylist(id) }.collectAsState(initial = null)
     val tracks by remember(id) { model.playlistTracks(id) }.collectAsState(initial = emptyList())
-    playlist?.let { Text(it.name, style = MaterialTheme.typography.headlineSmall); Text(it.description) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var trackToRemove by remember { mutableStateOf<TrackEntity?>(null) }
+    playlist?.let { item ->
+        Text(item.name, style = MaterialTheme.typography.headlineSmall); Text(item.description)
+        TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_playlist)) }
+        if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(stringResource(R.string.delete_playlist)) },
+            text = { Text(stringResource(R.string.delete_playlist_confirm, item.name)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; model.deletePlaylist(id, onDeleted) }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } })
+    }
     LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
         items(tracks, key = { it.id }) { item ->
-            Column(Modifier.fillMaxWidth().clickable {
+            Column(Modifier.fillMaxWidth().combinedClickable(onClick = {
                 onTrack(Track(item.id, item.title, item.artist, item.durationMs, item.artworkUrl, item.previewUrl, item.isFavorite))
-            }.padding(vertical = 12.dp)) {
+            }, onLongClick = { trackToRemove = item }).padding(vertical = 12.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium)
                 Text("${item.artist} · ${formatDuration(item.durationMs)}")
             }
         }
+    }
+    trackToRemove?.let { item ->
+        AlertDialog(onDismissRequest = { trackToRemove = null }, title = { Text(stringResource(R.string.delete)) },
+            text = { Text(stringResource(R.string.delete_track_confirm, item.title)) },
+            confirmButton = { TextButton(onClick = { model.removeTrack(id, item.id); trackToRemove = null }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { trackToRemove = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
 
@@ -80,7 +126,7 @@ fun FavoritesScreen(onTrack: (Track) -> Unit) {
         items(tracks, key = { it.id }) { item ->
             val track = Track(item.id, item.title, item.artist, item.durationMs, item.artworkUrl, item.previewUrl, item.isFavorite)
             Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onTrack(track) }, onLongClick = { model.toggleFavorite(track) }).padding(vertical = 12.dp)) {
-                if (item.artworkUrl.isNotBlank()) coil.compose.AsyncImage(item.artworkUrl, contentDescription = stringResource(R.string.cover_description), modifier = Modifier.size(48.dp))
+                if (item.artworkUrl.isNotBlank()) coil.compose.AsyncImage(item.artworkUrl, contentDescription = stringResource(R.string.cover_description), modifier = Modifier.size(48.dp)) else Text(stringResource(R.string.cover_placeholder), modifier = Modifier.size(48.dp))
                 Text(item.title, style = MaterialTheme.typography.titleMedium)
                 Text("${item.artist} · ${formatDuration(item.durationMs)}")
             }

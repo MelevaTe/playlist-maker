@@ -27,7 +27,9 @@ abstract class LibraryDao {
     @Query("SELECT * FROM playlists WHERE id = :id") abstract fun observePlaylist(id: Long): Flow<PlaylistEntity?>
     @Query("SELECT * FROM playlists WHERE id = :id") abstract suspend fun playlist(id: Long): PlaylistEntity?
     @Insert abstract suspend fun createPlaylist(playlist: PlaylistEntity): Long
-    @Query("DELETE FROM playlists WHERE id = :id") abstract suspend fun deletePlaylist(id: Long)
+    @Query("DELETE FROM playlists WHERE id = :id") protected abstract suspend fun deletePlaylistRow(id: Long)
+    @Query("DELETE FROM tracks WHERE isFavorite = 0 AND NOT EXISTS (SELECT 1 FROM playlist_tracks WHERE playlist_tracks.trackId = tracks.id)") protected abstract suspend fun deleteOrphanTracks()
+    @Transaction open suspend fun deletePlaylist(id: Long) { deletePlaylistRow(id); deleteOrphanTracks() }
     @Query("SELECT tracks.* FROM tracks INNER JOIN playlist_tracks ON tracks.id = playlist_tracks.trackId WHERE playlist_tracks.playlistId = :playlistId")
     abstract fun playlistTracks(playlistId: Long): Flow<List<TrackEntity>>
     @Query("SELECT * FROM tracks WHERE isFavorite = 1") abstract fun favorites(): Flow<List<TrackEntity>>
@@ -35,7 +37,8 @@ abstract class LibraryDao {
     @Query("SELECT * FROM tracks WHERE id = :id") abstract suspend fun track(id: Long): TrackEntity?
     @Upsert abstract suspend fun putTrack(track: TrackEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) abstract suspend fun insertCrossRef(ref: PlaylistTrackEntity)
-    @Query("DELETE FROM playlist_tracks WHERE playlistId = :playlistId AND trackId = :trackId") abstract suspend fun removeTrack(playlistId: Long, trackId: Long)
+    @Query("DELETE FROM playlist_tracks WHERE playlistId = :playlistId AND trackId = :trackId") protected abstract suspend fun removeTrackRow(playlistId: Long, trackId: Long)
+    @Transaction open suspend fun removeTrack(playlistId: Long, trackId: Long) { removeTrackRow(playlistId, trackId); deleteOrphanTracks() }
     @Query("INSERT OR IGNORE INTO playlist_tracks (playlistId, trackId) SELECT :target, trackId FROM playlist_tracks WHERE playlistId = :source")
     protected abstract suspend fun copyTracks(source: Long, target: Long)
     @Transaction open suspend fun addTrack(playlistId: Long, track: TrackEntity) {

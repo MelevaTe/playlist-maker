@@ -6,17 +6,19 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
-    private val dao = LibraryDatabase.get(application).libraryDao()
-    val playlists = dao.playlists()
-    val favorites = dao.favorites()
-    fun observePlaylist(id: Long) = dao.observePlaylist(id)
-    fun playlistTracks(id: Long) = dao.playlistTracks(id)
-    fun observeTrack(id: Long) = dao.observeTrack(id)
-    fun toggleFavorite(track: Track) { viewModelScope.launch { dao.toggleFavorite(track.toEntity()) } }
-    fun addTrack(playlistId: Long, track: Track) { viewModelScope.launch { dao.addTrack(playlistId, track.toEntity()) } }
-    private fun Track.toEntity() = TrackEntity(id, title, artist, durationMs, artworkUrl, isFavorite, previewUrl)
+    private val repository = LibraryRepository(LibraryDatabase.get(application).libraryDao())
+    val playlists = repository.playlists
+    val favorites = repository.favorites
+    fun deletePlaylist(id: Long, onDeleted: () -> Unit = {}) { viewModelScope.launch { repository.deletePlaylist(id); onDeleted() } }
+    fun removeTrack(playlistId: Long, trackId: Long) { viewModelScope.launch { repository.removeTrack(playlistId, trackId) } }
+    fun merge(source: Long, target: Long, onMerged: () -> Unit) { viewModelScope.launch { repository.merge(source, target); onMerged() } }
+    fun observePlaylist(id: Long) = repository.observePlaylist(id)
+    fun playlistTracks(id: Long) = repository.playlistTracks(id)
+    fun observeTrack(id: Long) = repository.observeTrack(id)
+    fun toggleFavorite(track: Track) { viewModelScope.launch { repository.toggleFavorite(track) } }
+    fun addTrack(playlistId: Long, track: Track) { viewModelScope.launch { repository.addTrack(playlistId, track) } }
     fun create(name: String, description: String, onSaved: () -> Unit) {
         if (name.isBlank()) return
-        viewModelScope.launch { dao.createPlaylist(PlaylistEntity(name = name.trim(), description = description.trim())); onSaved() }
+        viewModelScope.launch { repository.createPlaylist(name.trim(), description.trim()); onSaved() }
     }
 }
