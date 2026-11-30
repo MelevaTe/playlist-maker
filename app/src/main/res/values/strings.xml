@@ -17,4 +17,14 @@
     <string name="search_error">Не удалось загрузить треки. Проверьте подключение к интернету.</string>
     <string name="retry">Обновить</string>
     <string name="no_results">Ничего не найдено</string>
+    <string name="new_playlist">Новый плейлист</string>
+    <string name="playlist_name">Название</string>
+    <string name="playlist_description">Описание</string>
+    <string name="save">Сохранить</string>
+    <plurals name="track_count">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d трека</item>
+    </plurals>
 </resources>

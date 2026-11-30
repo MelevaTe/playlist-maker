@@ -10,6 +10,10 @@ class NavigationTest {
         }
     }
 
+    @Test fun backFromPlaylistFormReturnsToLibrary() {
+        assertEquals(Screen.LIBRARY, navigateBack(Screen.NEW_PLAYLIST))
+    }
+
     @Test fun backOnHomeKeepsHome() {
         assertEquals(Screen.HOME, navigateBack(Screen.HOME))
     }
