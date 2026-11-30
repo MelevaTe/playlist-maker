@@ -1,5 +1,9 @@
 package ru.melevate.playlistmaker
 
+import ru.melevate.playlistmaker.data.*
+import ru.melevate.playlistmaker.domain.*
+import ru.melevate.playlistmaker.ui.*
+
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4

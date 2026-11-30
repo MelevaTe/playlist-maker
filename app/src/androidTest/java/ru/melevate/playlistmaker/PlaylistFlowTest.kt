@@ -1,5 +1,9 @@
 package ru.melevate.playlistmaker
 
+import ru.melevate.playlistmaker.data.*
+import ru.melevate.playlistmaker.domain.*
+import ru.melevate.playlistmaker.ui.*
+
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4

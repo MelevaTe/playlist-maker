@@ -1,4 +1,6 @@
-package ru.melevate.playlistmaker
+package ru.melevate.playlistmaker.data
+
+import ru.melevate.playlistmaker.domain.*
 
 import android.content.Context
 import androidx.room.*
@@ -58,7 +60,7 @@ abstract class LibraryDao {
     }
 }
 
-@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 2, exportSchema = false)
+@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 2, exportSchema = true)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun libraryDao(): LibraryDao
     companion object {

@@ -1,5 +1,9 @@
 package ru.melevate.playlistmaker
 
+import ru.melevate.playlistmaker.data.*
+import ru.melevate.playlistmaker.domain.*
+import ru.melevate.playlistmaker.ui.*
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,5 +50,17 @@ class SearchViewModelTest {
         model.retry()
         advanceUntilIdle()
         assertEquals(SearchState.Success(emptyList()), model.state.value)
+    }
+    @Test fun clearingAfterQueryChangesCancelsOldResults() = runTest(dispatcher) {
+        val model = SearchViewModel(object : TracksRepository {
+            override suspend fun search(query: String): List<Track> {
+                kotlinx.coroutines.delay(1000)
+                return listOf(Track(1, "Old", "Artist", 1, ""))
+            }
+        })
+        model.search("old")
+        model.clear()
+        advanceUntilIdle()
+        assertEquals(SearchState.Initial, model.state.value)
     }
 }

@@ -1,6 +1,13 @@
 package ru.melevate.playlistmaker
 
+import ru.melevate.playlistmaker.data.*
+import ru.melevate.playlistmaker.domain.*
+import ru.melevate.playlistmaker.ui.*
+
 import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -13,6 +20,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LibraryDatabaseTest {
+    @get:Rule val migrationHelper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), LibraryDatabase::class.java)
     private lateinit var db: LibraryDatabase
     private lateinit var dao: LibraryDao
     @Before fun setUp() {
@@ -41,14 +49,10 @@ class LibraryDatabaseTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "migration-test.db"
         context.deleteDatabase(name)
-        val old = context.openOrCreateDatabase(name, android.content.Context.MODE_PRIVATE, null)
-        old.execSQL("CREATE TABLE IF NOT EXISTS tracks (id INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL, durationMs INTEGER NOT NULL, artworkUrl TEXT NOT NULL, isFavorite INTEGER NOT NULL)")
-        old.execSQL("CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL)")
-        old.execSQL("CREATE TABLE IF NOT EXISTS playlist_tracks (playlistId INTEGER NOT NULL, trackId INTEGER NOT NULL, PRIMARY KEY(playlistId, trackId), FOREIGN KEY(playlistId) REFERENCES playlists(id) ON UPDATE NO ACTION ON DELETE CASCADE, FOREIGN KEY(trackId) REFERENCES tracks(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
-        old.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_tracks_trackId ON playlist_tracks(trackId)")
+        val old = migrationHelper.createDatabase(name, 1)
         old.execSQL("INSERT INTO tracks VALUES (1, 'Song', 'Artist', 90000, '', 1)")
-        old.version = 1
         old.close()
+        migrationHelper.runMigrationsAndValidate(name, 2, true, LibraryDatabase.MIGRATION_1_2).close()
         val migrated = Room.databaseBuilder(context, LibraryDatabase::class.java, name).addMigrations(LibraryDatabase.MIGRATION_1_2).build()
         try {
             val restored = migrated.libraryDao().track(1)!!

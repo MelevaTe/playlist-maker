@@ -1,4 +1,7 @@
-package ru.melevate.playlistmaker
+package ru.melevate.playlistmaker.ui
+
+import ru.melevate.playlistmaker.R
+import ru.melevate.playlistmaker.domain.*
 
 enum class Screen { HOME, SEARCH, LIBRARY, SETTINGS, NEW_PLAYLIST, PLAYLIST, FAVORITES, TRACK }
 

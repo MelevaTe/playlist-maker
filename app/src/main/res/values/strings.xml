@@ -50,4 +50,6 @@
     <string name="merge">Объединить</string>
     <string name="cancel">Отмена</string>
     <string name="cover_placeholder">♪</string>
+    <string name="favorites_empty">Здесь появятся избранные треки</string>
+    <string name="storage_error">Не удалось сохранить или загрузить данные.</string>
 </resources>

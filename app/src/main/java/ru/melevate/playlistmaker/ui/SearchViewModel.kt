@@ -1,4 +1,7 @@
-package ru.melevate.playlistmaker
+package ru.melevate.playlistmaker.ui
+
+import ru.melevate.playlistmaker.R
+import ru.melevate.playlistmaker.domain.*
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,7 +18,7 @@ sealed interface SearchState {
     data object Fail : SearchState
 }
 
-class SearchViewModel(private val repository: TracksRepository = ItunesTracksRepository()) : ViewModel() {
+class SearchViewModel(private val repository: TracksRepository) : ViewModel() {
     private val mutableState = MutableStateFlow<SearchState>(SearchState.Initial)
     val state = mutableState.asStateFlow()
     private var lastQuery = ""

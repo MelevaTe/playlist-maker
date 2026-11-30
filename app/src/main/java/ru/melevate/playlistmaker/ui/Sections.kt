@@ -1,4 +1,7 @@
-package ru.melevate.playlistmaker
+package ru.melevate.playlistmaker.ui
+
+import ru.melevate.playlistmaker.R
+import ru.melevate.playlistmaker.domain.*
 
 import android.content.Intent
 import android.net.Uri
@@ -21,21 +24,23 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SearchScreen(onTrack: (Track) -> Unit) {
+fun SearchScreen(onTrack: (Track) -> Unit, modelOverride: SearchViewModel? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     val activity = LocalContext.current as ComponentActivity
-    val model = remember(activity) { ViewModelProvider(activity)[SearchViewModel::class.java] }
-    val state by model.state.collectAsState()
-    val history = remember(activity) { SearchHistory(activity.applicationContext) }
-    val historyTracks by history.tracks.collectAsState(initial = emptyList())
-    val scope = rememberCoroutineScope()
-    fun selectTrack(track: Track) { activity.lifecycleScope.launch { history.add(track) }; onTrack(track) }
+    val model = modelOverride ?: remember(activity) { ViewModelProvider(activity, ru.melevate.playlistmaker.AppViewModelFactory(activity.application))[SearchViewModel::class.java] }
+    val state by model.state.collectAsStateWithLifecycle()
+    val history = remember(activity) { ViewModelProvider(activity, ru.melevate.playlistmaker.AppViewModelFactory(activity.application))[SearchHistoryViewModel::class.java] }
+    val historyState by history.tracks.collectAsStateWithLifecycle()
+    val historyError by history.error.collectAsStateWithLifecycle()
+    val historyTracks = (historyState as? LoadState.Data)?.value ?: emptyList()
+    if (historyState is LoadState.Error) ReadError(history::retryRead)
+    if (historyError) StorageError(history::retryWrite, history::dismissWriteError)
+    fun selectTrack(track: Track) { history.add(track); onTrack(track) }
     OutlinedTextField(
-        value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+        value = query, onValueChange = { query = it; model.clear() }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, label = { Text(stringResource(R.string.search)) },
         leadingIcon = { IconButton(onClick = { model.search(query) }, enabled = query.isNotBlank()) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) } },
         trailingIcon = {
@@ -50,7 +55,7 @@ fun SearchScreen(onTrack: (Track) -> Unit) {
     when (val current = state) {
         SearchState.Initial -> if (historyTracks.isNotEmpty() && query.isBlank()) {
             Text(stringResource(R.string.history), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { scope.launch { history.clear() } }) { Text(stringResource(R.string.clear_history)) }
+            TextButton(onClick = { history.clear() }) { Text(stringResource(R.string.clear_history)) }
             LazyColumn { items(historyTracks, key = { it.id }) { track ->
                 Column(Modifier.fillMaxWidth().clickable { selectTrack(track) }.padding(vertical = 8.dp)) {
                     Text(track.title); Text("${track.artist} · ${formatDuration(track.durationMs)}")
@@ -64,9 +69,9 @@ fun SearchScreen(onTrack: (Track) -> Unit) {
         }
         is SearchState.Success -> if (current.tracks.isEmpty()) Text(stringResource(R.string.no_results)) else {
             LazyColumn { items(current.tracks, key = { it.id }) { track ->
-                Column(Modifier.fillMaxWidth().clickable { selectTrack(track) }.padding(vertical = 8.dp)) {
-                    Text(track.title, style = MaterialTheme.typography.titleMedium)
-                    Text("${track.artist} · ${formatDuration(track.durationMs)}")
+                Row(Modifier.fillMaxWidth().clickable { selectTrack(track) }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TrackArtwork(track.artworkUrl, 48.dp)
+                    Column { Text(track.title, style = MaterialTheme.typography.titleMedium); Text("${track.artist} · ${formatDuration(track.durationMs)}") }
                 }
             } }
         }

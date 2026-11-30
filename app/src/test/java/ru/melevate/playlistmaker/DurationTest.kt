@@ -1,5 +1,9 @@
 package ru.melevate.playlistmaker
 
+import ru.melevate.playlistmaker.data.*
+import ru.melevate.playlistmaker.domain.*
+import ru.melevate.playlistmaker.ui.*
+
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

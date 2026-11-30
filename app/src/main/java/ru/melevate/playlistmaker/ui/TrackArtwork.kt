@@ -1,0 +1,34 @@
+package ru.melevate.playlistmaker.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
+import ru.melevate.playlistmaker.R
+
+@Composable
+fun TrackArtwork(url: String, size: Dp) {
+    @Composable fun Placeholder() {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.cover_placeholder))
+        }
+    }
+    SubcomposeAsyncImage(
+        model = url.takeIf { it.isNotBlank() },
+        contentDescription = stringResource(R.string.cover_description),
+        modifier = Modifier.size(size),
+        // Coil may report an empty request before a load is started.
+        content = {
+            if (painter.state is coil.compose.AsyncImagePainter.State.Success) {
+                SubcomposeAsyncImageContent()
+            } else Placeholder()
+        }
+    )
+}
