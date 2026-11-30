@@ -1,36 +1,32 @@
 package ru.melevate.playlistmaker
 
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.GET
+import retrofit2.http.Query
 
 data class Track(val id: Long, val title: String, val artist: String, val durationMs: Long, val artworkUrl: String)
+data class TrackDto(val trackId: Long?, val trackName: String?, val artistName: String?, val trackTimeMillis: Long?, val artworkUrl100: String?)
+data class SearchResponse(val results: List<TrackDto> = emptyList())
+
+interface NetworkClient {
+    @GET("search?entity=song")
+    suspend fun search(@Query("term") query: String): SearchResponse
+}
 
 interface TracksRepository {
     suspend fun search(query: String): List<Track>
 }
 
-class ItunesTracksRepository : TracksRepository {
-    override suspend fun search(query: String): List<Track> = withContext(Dispatchers.IO) {
-        val encoded = URLEncoder.encode(query, Charsets.UTF_8.name())
-        val connection = URL("https://itunes.apple.com/search?entity=song&term=$encoded").openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
-            check(connection.responseCode in 200..299) { "HTTP ${connection.responseCode}" }
-            val results = JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).getJSONArray("results")
-            buildList {
-                for (index in 0 until results.length()) {
-                    val item = results.getJSONObject(index)
-                    if (!item.has("trackId")) continue
-                    add(Track(item.getLong("trackId"), item.optString("trackName"), item.optString("artistName"), item.optLong("trackTimeMillis"), item.optString("artworkUrl100")))
-                }
-            }.distinctBy { it.id }
-        } finally { connection.disconnect() }
-    }
+class ItunesTracksRepository(
+    private val client: NetworkClient = Retrofit.Builder()
+        .baseUrl("https://itunes.apple.com/")
+        .addConverterFactory(GsonConverterFactory.create())
+        .build().create(NetworkClient::class.java)
+) : TracksRepository {
+    override suspend fun search(query: String): List<Track> = client.search(query).results.mapNotNull { dto ->
+        dto.trackId?.let { Track(it, dto.trackName.orEmpty(), dto.artistName.orEmpty(), dto.trackTimeMillis ?: 0, dto.artworkUrl100.orEmpty()) }
+    }.distinctBy { it.id }
 }
 
 fun formatDuration(durationMs: Long): String {
