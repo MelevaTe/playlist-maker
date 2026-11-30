@@ -24,6 +24,7 @@ data class PlaylistWithCount(@Embedded val playlist: PlaylistEntity, val trackCo
 abstract class LibraryDao {
     @Query("SELECT playlists.*, COUNT(playlist_tracks.trackId) AS trackCount FROM playlists LEFT JOIN playlist_tracks ON playlists.id = playlist_tracks.playlistId GROUP BY playlists.id ORDER BY playlists.id DESC")
     abstract fun playlists(): Flow<List<PlaylistWithCount>>
+    @Query("SELECT * FROM playlists WHERE id = :id") abstract fun observePlaylist(id: Long): Flow<PlaylistEntity?>
     @Query("SELECT * FROM playlists WHERE id = :id") abstract suspend fun playlist(id: Long): PlaylistEntity?
     @Insert abstract suspend fun createPlaylist(playlist: PlaylistEntity): Long
     @Query("DELETE FROM playlists WHERE id = :id") abstract suspend fun deletePlaylist(id: Long)
