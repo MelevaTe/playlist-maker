@@ -17,7 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -94,7 +96,7 @@ fun SearchScreen(onTrack: (Track) -> Unit, modelOverride: SearchViewModel? = nul
             }
             SearchState.Fail -> SearchMessage(
                 stringResource(R.string.search_error),
-                illustration = { Image(painterResource(R.drawable.figma_offline), null, Modifier.size(120.dp)) },
+                illustration = { OfflineArtwork() },
                 action = { PlaylistButton(stringResource(R.string.retry), model::retry) },
             )
             is SearchState.Success -> if (current.tracks.isEmpty()) {
@@ -157,11 +159,28 @@ private fun SearchMessage(text: String, illustration: @Composable () -> Unit, ac
 }
 
 @Composable
+private fun OfflineArtwork() {
+    val image = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) R.drawable.figma_offline_dark
+    else R.drawable.figma_offline
+    Image(painterResource(image), null, Modifier.size(120.dp))
+}
+
+@Composable
 private fun NoResultsArtwork() {
+    val silhouette = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
     Box(Modifier.size(120.dp)) {
-        Image(painterResource(R.drawable.figma_empty_note), null, Modifier.offset(9.dp, 3.dp).size(102.dp, 94.dp))
-        Image(painterResource(R.drawable.figma_empty_group), null, Modifier.offset(37.dp, 28.dp).size(69.dp))
+        Image(
+            painterResource(R.drawable.figma_empty_note), null,
+            Modifier.offset(9.dp, 3.dp).size(102.dp, 94.dp), colorFilter = silhouette,
+        )
+        Image(
+            painterResource(R.drawable.figma_empty_group), null,
+            Modifier.offset(37.dp, 28.dp).size(69.dp), colorFilter = silhouette,
+        )
         Image(painterResource(R.drawable.figma_empty_vector), null, Modifier.offset(37.dp, 28.dp).size(69.dp))
-        Image(painterResource(R.drawable.figma_empty_union), null, Modifier.offset(80.dp, 6.dp).size(31.dp, 110.dp))
+        Image(
+            painterResource(R.drawable.figma_empty_union), null,
+            Modifier.offset(80.dp, 6.dp).size(31.dp, 110.dp), colorFilter = silhouette,
+        )
     }
 }
