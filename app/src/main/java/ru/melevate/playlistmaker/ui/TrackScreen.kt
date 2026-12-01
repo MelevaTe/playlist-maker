@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ru.melevate.playlistmaker.R
@@ -86,16 +85,18 @@ fun TrackScreen(track: Track) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val artworkSize = minOf((maxWidth - 16.dp).coerceAtLeast(0.dp), 312.dp)
+        val artworkSize = minOf((maxWidth - 48.dp).coerceAtLeast(0.dp), 312.dp)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 20.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, top = 26.dp, end = 24.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TrackArtwork(stored?.artworkUrl?.ifBlank { track.artworkUrl } ?: track.artworkUrl, artworkSize, 8.dp)
             Spacer(Modifier.height(24.dp))
-            Text(track.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Text(track.artist, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Column(Modifier.widthIn(max = 312.dp).fillMaxWidth()) {
+                Text(track.title, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text(track.artist, style = MaterialTheme.typography.bodyLarge)
+            }
             Spacer(Modifier.height(20.dp))
             Row(
                 Modifier.widthIn(max = 312.dp).fillMaxWidth().padding(horizontal = 8.dp),
