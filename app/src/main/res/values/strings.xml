@@ -52,4 +52,11 @@
     <string name="cover_placeholder">♪</string>
     <string name="favorites_empty">Здесь появятся избранные треки</string>
     <string name="storage_error">Не удалось сохранить или загрузить данные.</string>
+    <string name="dark_theme">Тёмная тема</string>
+    <string name="playlists">Плейлисты</string>
+    <string name="no_intent_handler">Нет подходящего приложения</string>
+    <string name="duration">Длительность</string>
+    <string name="playlist_actions">Действия с плейлистом</string>
+    <string name="playlist_name_required">Название*</string>
+    <string name="create_playlist">Создать</string>
 </resources>

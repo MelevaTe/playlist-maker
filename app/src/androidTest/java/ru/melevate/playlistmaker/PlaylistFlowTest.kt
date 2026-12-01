@@ -27,7 +27,7 @@ class PlaylistFlowTest {
         dao.addTrack(b, track)
     }
     @Test fun mergeRemoveTrackAndDeletePlaylistWithConfirmation() {
-        rule.onNodeWithText("Медиатека").performClick()
+        rule.onNodeWithText("Плейлисты").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("First playlist").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("First playlist").performTouchInput { longClick() }
         rule.onAllNodesWithText("Second playlist").onLast().performClick()
@@ -38,12 +38,13 @@ class PlaylistFlowTest {
         rule.onNodeWithText("Test song").performTouchInput { longClick() }
         rule.onAllNodesWithText("Удалить", useUnmergedTree = true).onLast().performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Test song").fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithContentDescription("Действия с плейлистом").performClick()
         rule.onNodeWithText("Удалить плейлист").performClick()
         rule.onAllNodesWithText("Удалить", useUnmergedTree = true).onLast().performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Second playlist").fetchSemanticsNodes().isEmpty() }
     }
     @Test fun longPressOffersDeletionAndCancelPreservesPlaylist() {
-        rule.onNodeWithText("Медиатека").performClick()
+        rule.onNodeWithText("Плейлисты").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("First playlist").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("First playlist").performTouchInput { longClick() }
         rule.onNodeWithText("Удалить плейлист").performClick()
