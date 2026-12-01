@@ -1,0 +1,63 @@
+package ru.melevate.playlistmaker
+
+import ru.melevate.playlistmaker.data.*
+import ru.melevate.playlistmaker.domain.*
+import ru.melevate.playlistmaker.ui.*
+
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LibraryDatabaseTest {
+    @get:Rule val migrationHelper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), LibraryDatabase::class.java)
+    private lateinit var db: LibraryDatabase
+    private lateinit var dao: LibraryDao
+    @Before fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).build()
+        dao = db.libraryDao()
+    }
+    @After fun close() = db.close()
+
+    @Test fun mergePreservesFavoritesAndAvoidsDuplicates() = runTest {
+        val source = dao.createPlaylist(PlaylistEntity(name = "Source", description = ""))
+        val target = dao.createPlaylist(PlaylistEntity(name = "Target", description = ""))
+        val track = TrackEntity(1, "Song", "Artist", 90000, "")
+        dao.toggleFavorite(track)
+        dao.addTrack(source, track)
+        dao.addTrack(target, track)
+        dao.mergePlaylists(source, target)
+        assertNull(dao.playlist(source))
+        assertEquals(1, dao.playlistTracks(target).first().size)
+        assertTrue(dao.track(1)!!.isFavorite)
+        dao.removeTrack(target, 1)
+        assertTrue(dao.playlistTracks(target).first().isEmpty())
+        assertTrue(dao.track(1)!!.isFavorite)
+    }
+
+    @Test fun migrationPreservesExistingTrackAndFavorite() = runTest {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "migration-test.db"
+        context.deleteDatabase(name)
+        val old = migrationHelper.createDatabase(name, 1)
+        old.execSQL("INSERT INTO tracks VALUES (1, 'Song', 'Artist', 90000, '', 1)")
+        old.close()
+        migrationHelper.runMigrationsAndValidate(name, 2, true, LibraryDatabase.MIGRATION_1_2).close()
+        val migrated = Room.databaseBuilder(context, LibraryDatabase::class.java, name).addMigrations(LibraryDatabase.MIGRATION_1_2).build()
+        try {
+            val restored = migrated.libraryDao().track(1)!!
+            assertTrue(restored.isFavorite)
+            assertEquals("", restored.previewUrl)
+        } finally { migrated.close(); context.deleteDatabase(name) }
+    }
+}
