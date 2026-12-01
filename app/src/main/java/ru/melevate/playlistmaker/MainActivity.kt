@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun PlaylistHost(dark: Boolean = false, onThemeChange: (Boolean) -> Unit = {}) {
+    val screenState = rememberSaveableStateHolder()
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var selectedTrack by rememberSaveable { mutableStateOf<Track?>(null) }
     var selectedPlaylistId by rememberSaveable { mutableLongStateOf(0L) }
@@ -106,7 +108,9 @@ fun PlaylistHost(dark: Boolean = false, onThemeChange: (Boolean) -> Unit = {}) {
         }
         ScreenHeader(title?.let { stringResource(it) }, ::goBack)
         when (screen) {
-            Screen.SEARCH -> SearchScreen(onTrack = ::openTrack)
+            Screen.SEARCH -> screenState.SaveableStateProvider(Screen.SEARCH.name) {
+                SearchScreen(onTrack = ::openTrack)
+            }
             Screen.SETTINGS -> SettingsScreen(dark, onThemeChange)
             else -> Column(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp),

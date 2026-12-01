@@ -25,12 +25,12 @@ class SearchFlowTest {
             else Text("Selected: ${selected!!.title}")
         }
         rule.onNode(hasSetTextAction()).performTextInput("test")
-        rule.onAllNodesWithText("Поиск").onLast().performClick()
+        rule.onNodeWithContentDescription("Поиск").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Test song").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("♪").assertExists()
         rule.onNode(hasSetTextAction()).performTextInput(" changed")
         rule.onNodeWithText("Test song").assertDoesNotExist()
-        rule.onAllNodesWithText("Поиск").onLast().performClick()
+        rule.onNodeWithContentDescription("Поиск").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Test song").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Test song").performClick()
         rule.onNodeWithText("Selected: Test song").assertExists()
