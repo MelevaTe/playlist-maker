@@ -1,34 +1,43 @@
 package ru.melevate.playlistmaker.ui
 
-import ru.melevate.playlistmaker.R
-import ru.melevate.playlistmaker.domain.*
-
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ru.melevate.playlistmaker.AppViewModelFactory
+import ru.melevate.playlistmaker.R
+import ru.melevate.playlistmaker.domain.Playlist
+import ru.melevate.playlistmaker.domain.Track
 
 @Composable
 fun libraryModel(): LibraryViewModel {
     val activity = LocalContext.current as ComponentActivity
-    return remember(activity) { ViewModelProvider(activity, ru.melevate.playlistmaker.AppViewModelFactory(activity.application))[LibraryViewModel::class.java] }
+    return remember(activity) {
+        ViewModelProvider(activity, AppViewModelFactory(activity.application))[LibraryViewModel::class.java]
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(onCreate: () -> Unit, onPlaylist: (Long) -> Unit, onFavorites: () -> Unit) {
+fun LibraryScreen(onCreate: () -> Unit, onPlaylist: (Long) -> Unit) {
     val model = libraryModel()
     val context = LocalContext.current
     val playlists = libraryData(model.playlists, emptyList(), model)
@@ -37,48 +46,74 @@ fun LibraryScreen(onCreate: () -> Unit, onPlaylist: (Long) -> Unit, onFavorites:
     var mergeTarget by remember { mutableStateOf<Playlist?>(null) }
     val mergedFormat = stringResource(R.string.merged)
     LibraryOperationEffect(model) { result ->
-        if (result is LibraryOperation.Merged) android.widget.Toast.makeText(context, mergedFormat.format(result.source, result.target), android.widget.Toast.LENGTH_SHORT).show()
+        if (result is LibraryOperation.Merged) {
+            android.widget.Toast.makeText(context, mergedFormat.format(result.source, result.target), android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
-    Box(Modifier.fillMaxWidth().weightInColumn()) {
-        LazyColumn(Modifier.fillMaxSize().padding(bottom = 72.dp)) {
-            item { TextButton(onClick = onFavorites) { Text(stringResource(R.string.favorites)) } }
-            items(playlists, key = { it.playlist.id }) { item ->
-                Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onPlaylist(item.playlist.id) }, onLongClick = { selected = item.playlist }).padding(vertical = 12.dp)) {
-                    Text(item.playlist.name, style = MaterialTheme.typography.titleMedium)
-                    Text(pluralStringResource(R.plurals.track_count, item.trackCount, item.trackCount))
+
+    Box(Modifier.fillMaxSize()) {
+        if (playlists.isEmpty()) {
+            LibraryEmpty(stringResource(R.string.no_playlists), R.drawable.figma_library)
+        } else {
+            LazyColumn(contentPadding = PaddingValues(bottom = 84.dp)) {
+                items(playlists, key = { it.playlist.id }) { item ->
+                    PlaylistRow(item, { onPlaylist(item.playlist.id) }, { selected = item.playlist })
                 }
             }
         }
-        FloatingActionButton(onClick = onCreate, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(8.dp)) { Text("+") }
+        FloatingActionButton(
+            onClick = onCreate,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) { Icon(Icons.Default.Add, stringResource(R.string.new_playlist)) }
     }
+
     selected?.let { source ->
-        ModalBottomSheet(onDismissRequest = { selected = null }) {
-            TextButton(onClick = { deleteConfirm = source; selected = null }) { Text(stringResource(R.string.delete_playlist)) }
-            Text(stringResource(R.string.merge_playlist), modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
-            playlists.filter { it.playlist.id != source.id }.forEach { item ->
-                Text(item.playlist.name, modifier = Modifier.fillMaxWidth().clickable { mergeTarget = item.playlist }.padding(16.dp))
+        ModalBottomSheet(onDismissRequest = { selected = null; mergeTarget = null }) {
+            Text(source.name, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { deleteConfirm = source; selected = null }) {
+                Text(stringResource(R.string.delete_playlist))
+            }
+            val targets = playlists.filter { it.playlist.id != source.id }
+            if (targets.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.merge_playlist),
+                    Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                LazyColumn {
+                    items(targets, key = { it.playlist.id }) { item ->
+                        PlaylistRow(item, onClick = { mergeTarget = item.playlist })
+                    }
+                }
             }
         }
+
         mergeTarget?.let { target ->
-            AlertDialog(onDismissRequest = { mergeTarget = null }, title = { Text(stringResource(R.string.merge)) },
-                text = { Text(stringResource(R.string.merge_confirm, source.name, target.name)) },
-                confirmButton = { TextButton(onClick = {
+            LibraryConfirmation(
+                title = stringResource(R.string.merge),
+                message = stringResource(R.string.merge_confirm, source.name, target.name),
+                confirmLabel = stringResource(R.string.merge),
+                onConfirm = {
                     model.merge(source, target)
-                    mergeTarget = null; selected = null
-                }) { Text(stringResource(R.string.merge)) } },
-                dismissButton = { TextButton(onClick = { mergeTarget = null }) { Text(stringResource(R.string.cancel)) } })
+                    mergeTarget = null
+                    selected = null
+                },
+                onDismiss = { mergeTarget = null },
+            )
         }
     }
+
     deleteConfirm?.let { playlist ->
-        AlertDialog(onDismissRequest = { deleteConfirm = null }, title = { Text(stringResource(R.string.delete_playlist)) },
-            text = { Text(stringResource(R.string.delete_playlist_confirm, playlist.name)) },
-            confirmButton = { TextButton(onClick = { model.deletePlaylist(playlist.id); deleteConfirm = null }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(onClick = { deleteConfirm = null }) { Text(stringResource(R.string.cancel)) } })
+        DeletePlaylistConfirmation(
+            playlist = playlist,
+            onConfirm = { model.deletePlaylist(playlist.id); deleteConfirm = null },
+            onDismiss = { deleteConfirm = null },
+        )
     }
 }
-
-// This modifier fills the remaining content area when hosted in the main column.
-private fun Modifier.weightInColumn(): Modifier = this.fillMaxHeight(0.8f)
 
 @Composable
 fun CreatePlaylistScreen(onSaved: () -> Unit) {
@@ -86,61 +121,167 @@ fun CreatePlaylistScreen(onSaved: () -> Unit) {
     LibraryOperationEffect(model) { if (it is LibraryOperation.Created) onSaved() }
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
-    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
-    Button(onClick = { model.create(name, description) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val size = minOf(maxWidth, 312.dp)
+                Box(
+                    Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FrameIcon(
+                        R.drawable.figma_library,
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(72.dp),
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.playlist_name_required)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text(stringResource(R.string.playlist_description)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        PlaylistButton(
+            stringResource(R.string.create_playlist),
+            onClick = { model.create(name, description) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            enabled = name.isNotBlank(),
+        )
+    }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PlaylistDetailsScreen(id: Long, onDeleted: () -> Unit, onTrack: (Track) -> Unit) {
     val model = libraryModel()
     val playlist = libraryData(remember(id) { model.observePlaylist(id) }, null, model)
     val tracks = libraryData(remember(id) { model.playlistTracks(id) }, emptyList(), model)
     LibraryOperationEffect(model) { if (it is LibraryOperation.Deleted && it.id == id) onDeleted() }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var showActions by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var trackToRemove by remember { mutableStateOf<Track?>(null) }
-    playlist?.let { item ->
-        Text(item.name, style = MaterialTheme.typography.headlineSmall); Text(item.description)
-        TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_playlist)) }
-        if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text(stringResource(R.string.delete_playlist)) },
-            text = { Text(stringResource(R.string.delete_playlist_confirm, item.name)) },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; model.deletePlaylist(id) }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } })
-    }
-    LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
-        items(tracks, key = { it.id }) { item ->
-            Column(Modifier.fillMaxWidth().combinedClickable(onClick = {
-                onTrack(item)
-            }, onLongClick = { trackToRemove = item }).padding(vertical = 12.dp)) {
-                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                Text("${item.artist} · ${formatDuration(item.durationMs)}")
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        playlist?.let { item ->
+            item {
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TrackArtwork(tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(), minOf(maxWidth, 312.dp), 8.dp)
+                }
+                Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
+                    Text(item.name, style = MaterialTheme.typography.headlineSmall)
+                    if (item.description.isNotBlank()) {
+                        Text(item.description, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    Text(
+                        pluralStringResource(R.plurals.track_count, tracks.size, tracks.size),
+                        Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                Box(Modifier.padding(start = 4.dp)) {
+                    IconButton(onClick = { showActions = true }) {
+                        FrameIcon(R.drawable.figma_more, stringResource(R.string.playlist_actions))
+                    }
+                    DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.delete_playlist)) },
+                            onClick = { showActions = false; confirmDelete = true },
+                        )
+                    }
+                }
             }
         }
+        items(tracks, key = { it.id }) { track ->
+            TrackRow(track, onClick = { onTrack(track) }, onLongClick = { trackToRemove = track })
+        }
     }
-    trackToRemove?.let { item ->
-        AlertDialog(onDismissRequest = { trackToRemove = null }, title = { Text(stringResource(R.string.delete)) },
-            text = { Text(stringResource(R.string.delete_track_confirm, item.title)) },
-            confirmButton = { TextButton(onClick = { model.removeTrack(id, item.id); trackToRemove = null }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(onClick = { trackToRemove = null }) { Text(stringResource(R.string.cancel)) } })
+
+    if (confirmDelete && playlist != null) {
+        DeletePlaylistConfirmation(
+            playlist,
+            onConfirm = { confirmDelete = false; model.deletePlaylist(id) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+    trackToRemove?.let { track ->
+        LibraryConfirmation(
+            title = stringResource(R.string.delete),
+            message = stringResource(R.string.delete_track_confirm, track.title),
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = { model.removeTrack(id, track.id); trackToRemove = null },
+            onDismiss = { trackToRemove = null },
+        )
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun FavoritesScreen(onTrack: (Track) -> Unit) {
     val model = libraryModel()
     val tracks = libraryData(model.favorites, emptyList(), model)
     LibraryOperationEffect(model)
-    if (tracks.isEmpty()) Text(stringResource(R.string.favorites_empty))
-    LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
-        items(tracks, key = { it.id }) { item ->
-            val track = item
-            Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onTrack(track) }, onLongClick = { model.toggleFavorite(track) }).padding(vertical = 12.dp)) {
-                TrackArtwork(item.artworkUrl, 48.dp)
-                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                Text("${item.artist} · ${formatDuration(item.durationMs)}")
+    if (tracks.isEmpty()) {
+        LibraryEmpty(stringResource(R.string.favorites_empty), R.drawable.figma_heart)
+    } else {
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(tracks, key = { it.id }) { track ->
+                TrackRow(track, onClick = { onTrack(track) }, onLongClick = { model.toggleFavorite(track) })
             }
         }
     }
+}
+
+@Composable
+private fun LibraryEmpty(message: String, icon: Int) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        FrameIcon(icon, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(72.dp))
+        Text(message, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun DeletePlaylistConfirmation(playlist: Playlist, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    LibraryConfirmation(
+        title = stringResource(R.string.delete_playlist),
+        message = stringResource(R.string.delete_playlist_confirm, playlist.name),
+        confirmLabel = stringResource(R.string.delete),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun LibraryConfirmation(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(8.dp),
+        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        text = { Text(message, style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

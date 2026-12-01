@@ -38,6 +38,7 @@ class PlaylistFlowTest {
         rule.onNodeWithText("Test song").performTouchInput { longClick() }
         rule.onAllNodesWithText("Удалить", useUnmergedTree = true).onLast().performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Test song").fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithContentDescription("Действия с плейлистом").performClick()
         rule.onNodeWithText("Удалить плейлист").performClick()
         rule.onAllNodesWithText("Удалить", useUnmergedTree = true).onLast().performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Second playlist").fetchSemanticsNodes().isEmpty() }

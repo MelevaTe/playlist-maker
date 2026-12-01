@@ -14,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import ru.melevate.playlistmaker.domain.Track
@@ -100,39 +99,37 @@ fun PlaylistHost(dark: Boolean = false, onThemeChange: (Boolean) -> Unit = {}) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))) {
         val title = when (screen) {
             Screen.SEARCH -> R.string.search
-            Screen.LIBRARY -> R.string.library
+            Screen.LIBRARY -> R.string.playlists
             Screen.SETTINGS -> R.string.settings
             Screen.NEW_PLAYLIST -> R.string.new_playlist
             Screen.FAVORITES -> R.string.favorites
             Screen.PLAYLIST, Screen.TRACK, Screen.HOME -> null
         }
-        ScreenHeader(title?.let { stringResource(it) }, ::goBack)
+        ScreenHeader(title?.let { stringResource(it) }, ::goBack) {
+            if (screen == Screen.LIBRARY) {
+                IconButton(onClick = { favoritesOrigin = Screen.LIBRARY; screen = Screen.FAVORITES }) {
+                    FrameIcon(R.drawable.figma_heart, stringResource(R.string.favorites))
+                }
+            }
+        }
         when (screen) {
             Screen.SEARCH -> screenState.SaveableStateProvider(Screen.SEARCH.name) {
                 SearchScreen(onTrack = ::openTrack)
             }
             Screen.SETTINGS -> SettingsScreen(dark, onThemeChange)
-            else -> Column(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (screen) {
-                    Screen.LIBRARY -> LibraryScreen(
-                        onCreate = { screen = Screen.NEW_PLAYLIST },
-                        onPlaylist = { selectedPlaylistId = it; screen = Screen.PLAYLIST },
-                        onFavorites = { favoritesOrigin = Screen.LIBRARY; screen = Screen.FAVORITES },
-                    )
-                    Screen.FAVORITES -> FavoritesScreen(onTrack = ::openTrack)
-                    Screen.PLAYLIST -> PlaylistDetailsScreen(
-                        selectedPlaylistId,
-                        onDeleted = { screen = Screen.LIBRARY },
-                        onTrack = ::openTrack,
-                    )
-                    Screen.NEW_PLAYLIST -> CreatePlaylistScreen(onSaved = { screen = Screen.LIBRARY })
-                    Screen.TRACK -> selectedTrack?.let { TrackScreen(it) }
-                    else -> Unit
-                }
-            }
+            Screen.LIBRARY -> LibraryScreen(
+                onCreate = { screen = Screen.NEW_PLAYLIST },
+                onPlaylist = { selectedPlaylistId = it; screen = Screen.PLAYLIST },
+            )
+            Screen.FAVORITES -> FavoritesScreen(onTrack = ::openTrack)
+            Screen.PLAYLIST -> PlaylistDetailsScreen(
+                selectedPlaylistId,
+                onDeleted = { screen = Screen.LIBRARY },
+                onTrack = ::openTrack,
+            )
+            Screen.NEW_PLAYLIST -> CreatePlaylistScreen(onSaved = { screen = Screen.LIBRARY })
+            Screen.TRACK -> selectedTrack?.let { TrackScreen(it) }
+            Screen.HOME -> Unit
         }
     }
 }

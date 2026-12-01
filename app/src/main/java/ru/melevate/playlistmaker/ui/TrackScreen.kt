@@ -88,7 +88,7 @@ fun TrackScreen(track: Track) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val artworkSize = minOf((maxWidth - 16.dp).coerceAtLeast(0.dp), 312.dp)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 20.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TrackArtwork(stored?.artworkUrl?.ifBlank { track.artworkUrl } ?: track.artworkUrl, artworkSize, 8.dp)
@@ -98,7 +98,7 @@ fun TrackScreen(track: Track) {
             Text(track.artist, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
             Row(
-                Modifier.fillMaxWidth().widthIn(max = 312.dp).padding(horizontal = 8.dp),
+                Modifier.widthIn(max = 312.dp).fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

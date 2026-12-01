@@ -56,4 +56,7 @@
     <string name="playlists">Плейлисты</string>
     <string name="no_intent_handler">Нет подходящего приложения</string>
     <string name="duration">Длительность</string>
+    <string name="playlist_actions">Действия с плейлистом</string>
+    <string name="playlist_name_required">Название*</string>
+    <string name="create_playlist">Создать</string>
 </resources>
