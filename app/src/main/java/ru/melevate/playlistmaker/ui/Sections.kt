@@ -7,6 +7,11 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -79,7 +84,7 @@ fun SearchScreen(onTrack: (Track) -> Unit, modelOverride: SearchViewModel? = nul
 }
 
 @Composable
-fun SettingsScreen() {
+internal fun SettingsScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val shareText = stringResource(R.string.share_text)
     val shareTitle = stringResource(R.string.share_title)
@@ -88,19 +93,44 @@ fun SettingsScreen() {
     val message = stringResource(R.string.email_body)
     val agreement = stringResource(R.string.agreement_url)
     fun launch(intent: Intent) {
-        if (intent.resolveActivity(context.packageManager) != null) context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(context, R.string.no_intent_handler, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = {
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp)) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(dark, role = Role.Switch, onValueChange = onThemeChange)
+                .heightIn(min = 61.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.dark_theme), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Switch(checked = dark, onCheckedChange = null)
+        }
+        SettingsRow(R.string.share_app, R.drawable.figma_share) {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText)
             launch(Intent.createChooser(send, shareTitle))
-        }) { Text(stringResource(R.string.share_app)) }
-        TextButton(onClick = {
+        }
+        SettingsRow(R.string.contact_developers, R.drawable.figma_support) {
             launch(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null))
                 .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, message))
-        }) { Text(stringResource(R.string.contact_developers)) }
-        TextButton(onClick = { launch(Intent(Intent.ACTION_VIEW, Uri.parse(agreement))) }) {
-            Text(stringResource(R.string.user_agreement))
         }
+        SettingsRow(R.string.user_agreement, R.drawable.figma_chevron) {
+            launch(Intent(Intent.ACTION_VIEW, Uri.parse(agreement)))
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(label: Int, icon: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 61.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        FrameIcon(icon)
     }
 }

@@ -27,7 +27,7 @@ class PlaylistFlowTest {
         dao.addTrack(b, track)
     }
     @Test fun mergeRemoveTrackAndDeletePlaylistWithConfirmation() {
-        rule.onNodeWithText("Медиатека").performClick()
+        rule.onNodeWithText("Плейлисты").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("First playlist").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("First playlist").performTouchInput { longClick() }
         rule.onAllNodesWithText("Second playlist").onLast().performClick()
@@ -43,7 +43,7 @@ class PlaylistFlowTest {
         rule.waitUntil(5000) { rule.onAllNodesWithText("Second playlist").fetchSemanticsNodes().isEmpty() }
     }
     @Test fun longPressOffersDeletionAndCancelPreservesPlaylist() {
-        rule.onNodeWithText("Медиатека").performClick()
+        rule.onNodeWithText("Плейлисты").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("First playlist").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("First playlist").performTouchInput { longClick() }
         rule.onNodeWithText("Удалить плейлист").performClick()
