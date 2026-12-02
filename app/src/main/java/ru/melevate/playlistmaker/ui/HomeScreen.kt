@@ -18,7 +18,6 @@ import ru.melevate.playlistmaker.R
 
 @Composable
 internal fun HomeScreen(
-    dark: Boolean,
     onSearch: () -> Unit,
     onLibrary: () -> Unit,
     onFavorites: () -> Unit,
@@ -26,8 +25,8 @@ internal fun HomeScreen(
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (dark) MaterialTheme.colorScheme.surface else HomeGreen,
-        contentColor = if (dark) MaterialTheme.colorScheme.onSurface else Color(0xFF1A1B22),
+        color = HomeGreen,
+        contentColor = Color(0xFF1A1B22),
     ) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             Box(Modifier.fillMaxWidth().heightIn(min = 70.dp).padding(horizontal = 16.dp, vertical = 14.dp)) {

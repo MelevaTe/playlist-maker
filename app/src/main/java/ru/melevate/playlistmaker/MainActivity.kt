@@ -41,13 +41,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            LaunchedEffect(dark) { enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars) }
-
             PlaylistTheme(dark) {
                 Surface(Modifier.fillMaxSize()) {
-                    PlaylistHost(dark, changeTheme)
+                    PlaylistHost(dark, changeTheme) { isHome ->
+                        val transparent = android.graphics.Color.TRANSPARENT
+                        val lightBar = SystemBarStyle.light(transparent, transparent)
+                        val darkBar = SystemBarStyle.dark(transparent)
+                        enableEdgeToEdge(
+                            statusBarStyle = if (isHome || !dark) lightBar else darkBar,
+                            navigationBarStyle = if (dark) darkBar else lightBar,
+                        )
+                    }
                 }
                 retryTheme?.let { enabled ->
                     StorageError(onRetry = { changeTheme(enabled) }, onDismiss = { retryTheme = null })
@@ -58,7 +62,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun PlaylistHost(dark: Boolean = false, onThemeChange: (Boolean) -> Unit = {}) {
+fun PlaylistHost(
+    dark: Boolean = false,
+    onThemeChange: (Boolean) -> Unit = {},
+    onScreenChanged: (Boolean) -> Unit = {},
+) {
     val screenState = rememberSaveableStateHolder()
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var selectedTrack by rememberSaveable { mutableStateOf<Track?>(null) }
@@ -80,11 +88,12 @@ fun PlaylistHost(dark: Boolean = false, onThemeChange: (Boolean) -> Unit = {}) {
         screen = Screen.TRACK
     }
 
+    LaunchedEffect(screen, dark) { onScreenChanged(screen == Screen.HOME) }
+
     BackHandler(enabled = screen != Screen.HOME) { goBack() }
 
     if (screen == Screen.HOME) {
         HomeScreen(
-            dark = dark,
             onSearch = { screen = Screen.SEARCH },
             onLibrary = { screen = Screen.LIBRARY },
             onFavorites = {
