@@ -33,7 +33,7 @@ class LibraryDatabaseTest {
         val source = dao.createPlaylist(PlaylistEntity(name = "Source", description = ""))
         val target = dao.createPlaylist(PlaylistEntity(name = "Target", description = ""))
         val track = TrackEntity(1, "Song", "Artist", 90000, "")
-        dao.toggleFavorite(track)
+        dao.setFavorite(track, true)
         dao.addTrack(source, track)
         dao.addTrack(target, track)
         dao.mergePlaylists(source, target)

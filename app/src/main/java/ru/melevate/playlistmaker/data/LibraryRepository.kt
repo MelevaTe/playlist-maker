@@ -17,7 +17,7 @@ class RoomLibraryRepository(private val dao: LibraryDao) : LibraryRepository {
     override suspend fun removeTrack(playlistId: Long, trackId: Long) = dao.removeTrack(playlistId, trackId)
     override suspend fun merge(source: Long, target: Long) = dao.mergePlaylists(source, target)
     override suspend fun addTrack(playlistId: Long, track: Track) = dao.addTrack(playlistId, track.toEntity())
-    override suspend fun toggleFavorite(track: Track) = dao.toggleFavorite(track.toEntity())
+    override suspend fun setFavorite(track: Track, favorite: Boolean) = dao.setFavorite(track.toEntity(), favorite)
     private fun PlaylistEntity.toDomain() = Playlist(id, name, description)
     private fun TrackEntity.toDomain() = Track(id, title, artist, durationMs, artworkUrl, previewUrl, isFavorite)
     private fun Track.toEntity() = TrackEntity(id, title, artist, durationMs, artworkUrl, isFavorite, previewUrl)

@@ -16,5 +16,5 @@ interface LibraryRepository {
     suspend fun removeTrack(playlistId: Long, trackId: Long)
     suspend fun merge(source: Long, target: Long)
     suspend fun addTrack(playlistId: Long, track: Track)
-    suspend fun toggleFavorite(track: Track)
+    suspend fun setFavorite(track: Track, favorite: Boolean)
 }

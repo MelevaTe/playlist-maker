@@ -49,10 +49,18 @@ abstract class LibraryDao {
         putTrack(track.copy(isFavorite = favorite))
         insertCrossRef(PlaylistTrackEntity(playlistId, track.id))
     }
-    @Transaction open suspend fun toggleFavorite(track: TrackEntity) {
-        val current = track(track.id)
-        putTrack(track.copy(isFavorite = !(current?.isFavorite ?: false)))
+    @Query("UPDATE tracks SET isFavorite = :favorite WHERE id = :id")
+    protected abstract suspend fun updateFavorite(id: Long, favorite: Boolean)
+
+    @Transaction open suspend fun setFavorite(track: TrackEntity, favorite: Boolean) {
+        if (track(track.id) == null) {
+            if (favorite) putTrack(track.copy(isFavorite = true))
+        } else {
+            updateFavorite(track.id, favorite)
+            if (!favorite) deleteOrphanTracks()
+        }
     }
+
     @Transaction open suspend fun mergePlaylists(source: Long, target: Long) {
         if (source == target || playlist(source) == null || playlist(target) == null) return
         copyTracks(source, target)

@@ -239,7 +239,7 @@ fun FavoritesScreen(onTrack: (Track) -> Unit) {
     } else {
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             items(tracks, key = { it.id }) { track ->
-                TrackRow(track, onClick = { onTrack(track) }, onLongClick = { model.toggleFavorite(track) })
+                TrackRow(track, onClick = { onTrack(track) }, onLongClick = { model.setFavorite(track, false) })
             }
         }
     }

@@ -33,7 +33,7 @@ fun LibraryOperationEffect(model: LibraryViewModel, onResult: (LibraryOperation)
         }
     }
     if (operation is LibraryOperation.Error) StorageError(model::retryOperation, model::consumeOperation)
-    DisposableEffect(model) { onDispose { model.cancelOperation() } }
+    DisposableEffect(model) { onDispose { model.leaveScreen() } }
 }
 
 @Composable

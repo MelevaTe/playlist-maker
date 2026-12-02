@@ -42,7 +42,7 @@ class LibraryViewModelTest {
         override suspend fun removeTrack(playlistId: Long, trackId: Long) = Unit
         override suspend fun merge(source: Long, target: Long) = Unit
         override suspend fun addTrack(playlistId: Long, track: Track) = Unit
-        override suspend fun toggleFavorite(track: Track) = Unit
+        override suspend fun setFavorite(track: Track, favorite: Boolean) = Unit
     }
     @Test fun failedWriteCanBeRetriedAndReturnsResultState() = runTest(dispatcher) {
         val repo = FakeRepository()
