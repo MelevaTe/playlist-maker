@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +65,7 @@ class ArtworkAndFavoriteTest {
         rule.onNodeWithText(shared.title).performTouchInput { longClick() }
         rule.waitUntil(5000) { rule.onAllNodesWithText("Здесь появятся избранные треки").fetchSemanticsNodes().isNotEmpty() }
         org.junit.Assert.assertFalse(dao.track(shared.id)!!.isFavorite)
-        org.junit.Assert.assertEquals(shared.id, dao.track(shared.id)?.id)
+        org.junit.Assert.assertEquals(listOf(shared.id), dao.playlistTracks(playlist).first().map { it.id })
         Unit
     }
 
