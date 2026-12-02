@@ -1,7 +1,10 @@
 package ru.melevate.playlistmaker.ui
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.background
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
@@ -121,6 +127,10 @@ fun CreatePlaylistScreen(onSaved: () -> Unit) {
     LibraryOperationEffect(model) { if (it is LibraryOperation.Created) onSaved() }
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
+    var coverUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val chooseCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) coverUri = uri.toString()
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Column(
@@ -129,16 +139,13 @@ fun CreatePlaylistScreen(onSaved: () -> Unit) {
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val size = minOf(maxWidth, 312.dp)
+                val coverAction = stringResource(if (coverUri == null) R.string.choose_playlist_cover else R.string.change_playlist_cover)
                 Box(
-                    Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FrameIcon(
-                        R.drawable.figma_library,
-                        tint = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(72.dp),
-                    )
-                }
+                    Modifier.size(size).semantics { contentDescription = coverAction }
+                        .clickable(role = Role.Button) {
+                            chooseCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                ) { PlaylistArtwork(coverUri, size) }
             }
             OutlinedTextField(
                 value = name,
@@ -156,7 +163,7 @@ fun CreatePlaylistScreen(onSaved: () -> Unit) {
         }
         PlaylistButton(
             stringResource(R.string.create_playlist),
-            onClick = { model.create(name, description) },
+            onClick = { model.create(name, description, coverUri) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
             enabled = name.isNotBlank(),
         )
@@ -180,7 +187,11 @@ fun PlaylistDetailsScreen(id: Long, onDeleted: () -> Unit, onTrack: (Track) -> U
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    TrackArtwork(tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(), minOf(maxWidth, 312.dp), 8.dp)
+                    PlaylistArtwork(
+                        item.coverUri,
+                        minOf(maxWidth, 312.dp),
+                        fallbackTrackUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl,
+                    )
                 }
                 Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
                     Text(item.name, style = MaterialTheme.typography.headlineSmall)

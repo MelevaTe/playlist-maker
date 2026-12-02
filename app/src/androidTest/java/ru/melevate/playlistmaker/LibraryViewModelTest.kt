@@ -33,7 +33,7 @@ class LibraryViewModelTest {
         override fun observePlaylist(id: Long): Flow<Playlist?> = flowOf(null)
         override fun playlistTracks(id: Long): Flow<List<Track>> = flowOf(emptyList())
         override fun observeTrack(id: Long): Flow<Track?> = flowOf(null)
-        override suspend fun createPlaylist(name: String, description: String): Long {
+        override suspend fun createPlaylist(name: String, description: String, coverUri: String?): Long {
             writes++
             if (failWrite) throw IOException("write")
             return 1

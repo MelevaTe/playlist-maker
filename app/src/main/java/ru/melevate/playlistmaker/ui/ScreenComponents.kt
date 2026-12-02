@@ -1,7 +1,6 @@
 package ru.melevate.playlistmaker.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -96,12 +95,7 @@ internal fun PlaylistRow(item: PlaylistWithCount, onClick: () -> Unit, onLongCli
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(45.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            FrameIcon(R.drawable.figma_library, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        PlaylistArtwork(item.playlist.coverUri, 45.dp)
         Column(Modifier.weight(1f)) {
             Text(item.playlist.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

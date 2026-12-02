@@ -77,7 +77,9 @@ class LibraryViewModel(
         repository.setFavorite(track, favorite)
     }
     fun addTrack(playlistId: Long, track: Track) = perform(LibraryOperation.Done) { repository.addTrack(playlistId, track) }
-    fun create(name: String, description: String) {
-        if (name.isNotBlank()) perform(LibraryOperation.Created) { repository.createPlaylist(name.trim(), description.trim()) }
+    fun create(name: String, description: String, coverUri: String? = null) {
+        if (name.isNotBlank()) perform(LibraryOperation.Created) {
+            repository.createPlaylist(name.trim(), description.trim(), coverUri)
+        }
     }
 }
