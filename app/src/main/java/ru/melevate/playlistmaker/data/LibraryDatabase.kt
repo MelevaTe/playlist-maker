@@ -45,7 +45,7 @@ abstract class LibraryDao {
     protected abstract suspend fun copyTracks(source: Long, target: Long)
     @Transaction open suspend fun addTrack(playlistId: Long, track: TrackEntity) {
         if (playlist(playlistId) == null) return
-        val favorite = track(track.id)?.isFavorite ?: track.isFavorite
+        val favorite = track(track.id)?.isFavorite ?: false
         putTrack(track.copy(isFavorite = favorite))
         insertCrossRef(PlaylistTrackEntity(playlistId, track.id))
     }

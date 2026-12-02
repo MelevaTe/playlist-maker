@@ -75,4 +75,14 @@ class LibraryDatabaseTest {
         assertEquals(uri, repository.observePlaylist(id).first()!!.coverUri)
         assertEquals(uri, repository.playlists.first().single().playlist.coverUri)
     }
+
+    @Test fun addingAStaleTrackToPlaylistDoesNotRestoreItsRemovedFavoriteFlag() = runTest {
+        val playlist = dao.createPlaylist(PlaylistEntity(name = "Keep", description = ""))
+        val track = TrackEntity(9, "Song", "Artist", 90000, "", isFavorite = true)
+        dao.setFavorite(track, true)
+        dao.setFavorite(track, false)
+        assertNull(dao.track(track.id))
+        dao.addTrack(playlist, track)
+        assertFalse(dao.playlistTracks(playlist).first().single().isFavorite)
+    }
 }
