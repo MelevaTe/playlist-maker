@@ -1,6 +1,5 @@
 package ru.melevate.playlistmaker.ui
 
-import ru.melevate.playlistmaker.R
 import ru.melevate.playlistmaker.domain.*
 
 import androidx.lifecycle.ViewModel
@@ -15,7 +14,7 @@ sealed interface SearchState {
     data object Initial : SearchState
     data object Searching : SearchState
     data class Success(val tracks: List<Track>) : SearchState
-    data object Fail : SearchState
+    data class Fail(val error: SearchError) : SearchState
 }
 
 class SearchViewModel(private val repository: TracksRepository) : ViewModel() {
@@ -32,7 +31,8 @@ class SearchViewModel(private val repository: TracksRepository) : ViewModel() {
             mutableState.value = SearchState.Searching
             try { mutableState.value = SearchState.Success(repository.search(query)) }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { mutableState.value = SearchState.Fail }
+            catch (failure: TrackSearchException) { mutableState.value = SearchState.Fail(failure.error) }
+            catch (_: Exception) { mutableState.value = SearchState.Fail(SearchError.UNEXPECTED) }
         }
     }
     fun retry() = search(lastQuery)

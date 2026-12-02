@@ -32,6 +32,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.melevate.playlistmaker.AppViewModelFactory
 import ru.melevate.playlistmaker.R
+import ru.melevate.playlistmaker.domain.SearchError
 import ru.melevate.playlistmaker.domain.Track
 
 @Composable
@@ -94,8 +95,12 @@ fun SearchScreen(onTrack: (Track) -> Unit, modelOverride: SearchViewModel? = nul
             SearchState.Searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            SearchState.Fail -> SearchMessage(
-                stringResource(R.string.search_error),
+            is SearchState.Fail -> SearchMessage(
+                stringResource(when (current.error) {
+                    SearchError.CONNECTION -> R.string.search_error
+                    SearchError.SERVER -> R.string.search_server_error
+                    SearchError.UNEXPECTED -> R.string.search_unexpected_error
+                }),
                 illustration = { OfflineArtwork() },
                 action = { PlaylistButton(stringResource(R.string.retry), model::retry) },
             )

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ru.melevate.playlistmaker.R
 import ru.melevate.playlistmaker.domain.Track
+import ru.melevate.playlistmaker.domain.formatDuration
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,7 +138,7 @@ fun TrackScreen(track: Track) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.duration), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatDuration(track.durationMs))
+                Text(track.formattedDuration)
             }
         }
     }

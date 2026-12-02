@@ -35,4 +35,24 @@ class SearchFlowTest {
         rule.onNodeWithText("Test song").performClick()
         rule.onNodeWithText("Selected: Test song").assertExists()
     }
+
+    @Test fun serverErrorRetriesSameQueryAndShowsEmptyPlaceholder() {
+        var requests = 0
+        val model = SearchViewModel(object : TracksRepository {
+            override suspend fun search(query: String): List<Track> {
+                check(query == "no matching song")
+                if (++requests == 1) throw TrackSearchException(SearchError.SERVER, IllegalStateException())
+                return emptyList()
+            }
+        })
+        rule.setContent { SearchScreen(onTrack = {}, modelOverride = model) }
+        rule.onNode(hasSetTextAction()).performTextInput("no matching song")
+        rule.onNodeWithContentDescription("Поиск").performClick()
+        rule.onNodeWithText("Сервис поиска временно недоступен.").assertIsDisplayed()
+        rule.onNodeWithText("Обновить").performClick()
+        rule.onNodeWithText("Ничего не найдено").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Очистить").performClick()
+        rule.onNodeWithText("Ничего не найдено").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Очистить").assertDoesNotExist()
+    }
 }

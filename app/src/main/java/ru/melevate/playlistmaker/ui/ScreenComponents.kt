@@ -60,7 +60,7 @@ internal fun TrackRow(track: Track, onClick: () -> Unit, onLongClick: (() -> Uni
         Column(Modifier.weight(1f)) {
             Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${track.artist} · ${formatDuration(track.durationMs)}",
+                "${track.artist} · ${track.formattedDuration}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

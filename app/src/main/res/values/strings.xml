@@ -59,4 +59,6 @@
     <string name="playlist_actions">Действия с плейлистом</string>
     <string name="playlist_name_required">Название*</string>
     <string name="create_playlist">Создать</string>
+    <string name="search_server_error">Сервис поиска временно недоступен.</string>
+    <string name="search_unexpected_error">Не удалось загрузить результаты поиска.</string>
 </resources>

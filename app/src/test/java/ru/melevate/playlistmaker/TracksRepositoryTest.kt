@@ -10,7 +10,7 @@ import org.junit.Test
 
 class TracksRepositoryTest {
     @Test fun mapsResultsAndIgnoresInvalidAndDuplicateIds() = runTest {
-        val client = object : NetworkClient {
+        val client = object : NetworkClient<SearchResponse> {
             override suspend fun search(query: String): SearchResponse {
                 assertEquals("hello world", query)
                 return SearchResponse(listOf(
