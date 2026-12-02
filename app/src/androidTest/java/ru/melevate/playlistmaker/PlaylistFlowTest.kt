@@ -7,6 +7,10 @@ import ru.melevate.playlistmaker.ui.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.pressBack
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -55,5 +59,54 @@ class PlaylistFlowTest {
         rule.onNodeWithText("Удалить").performClick()
         rule.waitUntil(5000) { rule.onAllNodesWithText("First playlist").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText("Second playlist").assertExists()
+    }
+
+    @Test fun createAddTrackOpenDetailsAndRemoveWithoutLeavingPlaylist() = runBlocking {
+        val dao = LibraryDatabase.get(rule.activity).libraryDao()
+        val track = TrackEntity(345, "Favorite song", "Artist", 61000, "")
+        dao.setFavorite(track, true)
+        rule.onNodeWithText("Плейлисты").performClick()
+        rule.onNodeWithContentDescription("Новый плейлист").performClick()
+        rule.onNodeWithContentDescription("Выбрать обложку плейлиста").assertExists()
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Audit mix")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("Audit description")
+        rule.onNodeWithText("Создать").performClick()
+        awaitText("Audit mix")
+        rule.onNodeWithContentDescription("Назад").performClick()
+
+        rule.onNodeWithText("Избранное").performClick()
+        awaitText(track.title)
+        rule.onNodeWithText(track.title).performClick()
+        rule.onNodeWithContentDescription("Добавить в плейлист").performClick()
+        awaitText("Audit mix")
+        rule.onNodeWithText("Audit mix").performClick()
+        awaitText(track.title)
+        rule.onNodeWithContentDescription("Назад").performClick()
+        rule.onNodeWithContentDescription("Назад").performClick()
+
+        rule.onNodeWithText("Плейлисты").performClick()
+        awaitText("Audit mix")
+        rule.onNodeWithText("Audit mix").performClick()
+        awaitText("Audit description")
+        awaitText(track.title)
+        val playlistId = dao.playlists().first().single { it.playlist.name == "Audit mix" }.playlist.id
+        assertEquals(listOf(track.id), dao.playlistTracks(playlistId).first().map { it.id })
+        pressBack()
+        awaitText("Плейлисты")
+        rule.onNodeWithText("Audit mix").performClick()
+        awaitText(track.title)
+        rule.onNodeWithText(track.title).performTouchInput { longClick() }
+        rule.onAllNodesWithText("Удалить", useUnmergedTree = true).onLast().performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(track.title).fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithText("Audit description").assertIsDisplayed()
+        assertTrue(dao.playlistTracks(playlistId).first().isEmpty())
+        assertTrue(dao.track(track.id)!!.isFavorite)
+        rule.onNodeWithContentDescription("Назад").performClick()
+        rule.onNodeWithText("Плейлисты").assertIsDisplayed()
+        Unit
+    }
+
+    private fun awaitText(text: String) {
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 }

@@ -25,4 +25,15 @@ class SearchHistoryTest {
         store.clear()
         assertEquals(emptyList<Track>(), store.tracks.first())
     }
+
+    @Test fun historyKeepsOnlyTenMostRecentTracks() = runTest {
+        val store = SearchHistory(ApplicationProvider.getApplicationContext<Context>())
+        store.clear()
+        try {
+            for (id in 1L..12L) store.add(Track(id, "Track $id", "Artist", 0, ""))
+            assertEquals((12L downTo 3L).toList(), store.tracks.first().map { it.id })
+        } finally {
+            store.clear()
+        }
+    }
 }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 data class TrackEntity(@PrimaryKey val id: Long, val title: String, val artist: String, val durationMs: Long, val artworkUrl: String, val isFavorite: Boolean = false, @ColumnInfo(defaultValue = "''") val previewUrl: String = "")
 
 @Entity(tableName = "playlists")
-data class PlaylistEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val description: String)
+data class PlaylistEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val description: String, val coverUri: String? = null)
 
 @Entity(tableName = "playlist_tracks", primaryKeys = ["playlistId", "trackId"],
     foreignKeys = [ForeignKey(entity = PlaylistEntity::class, parentColumns = ["id"], childColumns = ["playlistId"], onDelete = ForeignKey.CASCADE),
@@ -45,14 +45,22 @@ abstract class LibraryDao {
     protected abstract suspend fun copyTracks(source: Long, target: Long)
     @Transaction open suspend fun addTrack(playlistId: Long, track: TrackEntity) {
         if (playlist(playlistId) == null) return
-        val favorite = track(track.id)?.isFavorite ?: track.isFavorite
+        val favorite = track(track.id)?.isFavorite ?: false
         putTrack(track.copy(isFavorite = favorite))
         insertCrossRef(PlaylistTrackEntity(playlistId, track.id))
     }
-    @Transaction open suspend fun toggleFavorite(track: TrackEntity) {
-        val current = track(track.id)
-        putTrack(track.copy(isFavorite = !(current?.isFavorite ?: false)))
+    @Query("UPDATE tracks SET isFavorite = :favorite WHERE id = :id")
+    protected abstract suspend fun updateFavorite(id: Long, favorite: Boolean)
+
+    @Transaction open suspend fun setFavorite(track: TrackEntity, favorite: Boolean) {
+        if (track(track.id) == null) {
+            if (favorite) putTrack(track.copy(isFavorite = true))
+        } else {
+            updateFavorite(track.id, favorite)
+            if (!favorite) deleteOrphanTracks()
+        }
     }
+
     @Transaction open suspend fun mergePlaylists(source: Long, target: Long) {
         if (source == target || playlist(source) == null || playlist(target) == null) return
         copyTracks(source, target)
@@ -60,16 +68,22 @@ abstract class LibraryDao {
     }
 }
 
-@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 2, exportSchema = true)
+@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 3, exportSchema = true)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun libraryDao(): LibraryDao
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE tracks ADD COLUMN previewUrl TEXT NOT NULL DEFAULT ''") }
         }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE playlists ADD COLUMN coverUri TEXT")
+            }
+        }
+
         @Volatile private var instance: LibraryDatabase? = null
         fun get(context: Context): LibraryDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "playlist-maker.db").addMigrations(MIGRATION_1_2).build().also { instance = it }
+            instance ?: Room.databaseBuilder(context.applicationContext, LibraryDatabase::class.java, "playlist-maker.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }

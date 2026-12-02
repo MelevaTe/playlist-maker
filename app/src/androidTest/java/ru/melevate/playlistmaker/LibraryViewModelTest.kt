@@ -33,7 +33,7 @@ class LibraryViewModelTest {
         override fun observePlaylist(id: Long): Flow<Playlist?> = flowOf(null)
         override fun playlistTracks(id: Long): Flow<List<Track>> = flowOf(emptyList())
         override fun observeTrack(id: Long): Flow<Track?> = flowOf(null)
-        override suspend fun createPlaylist(name: String, description: String): Long {
+        override suspend fun createPlaylist(name: String, description: String, coverUri: String?): Long {
             writes++
             if (failWrite) throw IOException("write")
             return 1
@@ -42,7 +42,7 @@ class LibraryViewModelTest {
         override suspend fun removeTrack(playlistId: Long, trackId: Long) = Unit
         override suspend fun merge(source: Long, target: Long) = Unit
         override suspend fun addTrack(playlistId: Long, track: Track) = Unit
-        override suspend fun toggleFavorite(track: Track) = Unit
+        override suspend fun setFavorite(track: Track, favorite: Boolean) = Unit
     }
     @Test fun failedWriteCanBeRetriedAndReturnsResultState() = runTest(dispatcher) {
         val repo = FakeRepository()

@@ -46,7 +46,7 @@ class SearchViewModelTest {
         })
         model.search("song")
         advanceUntilIdle()
-        assertEquals(SearchState.Fail, model.state.value)
+        assertEquals(SearchState.Fail(SearchError.UNEXPECTED), model.state.value)
         model.retry()
         advanceUntilIdle()
         assertEquals(SearchState.Success(emptyList()), model.state.value)

@@ -33,7 +33,7 @@ class LibraryDatabaseTest {
         val source = dao.createPlaylist(PlaylistEntity(name = "Source", description = ""))
         val target = dao.createPlaylist(PlaylistEntity(name = "Target", description = ""))
         val track = TrackEntity(1, "Song", "Artist", 90000, "")
-        dao.toggleFavorite(track)
+        dao.setFavorite(track, true)
         dao.addTrack(source, track)
         dao.addTrack(target, track)
         dao.mergePlaylists(source, target)
@@ -51,13 +51,38 @@ class LibraryDatabaseTest {
         context.deleteDatabase(name)
         val old = migrationHelper.createDatabase(name, 1)
         old.execSQL("INSERT INTO tracks VALUES (1, 'Song', 'Artist', 90000, '', 1)")
+        old.execSQL("INSERT INTO playlists VALUES (4, 'Saved', 'Description')")
+        old.execSQL("INSERT INTO playlist_tracks VALUES (4, 1)")
         old.close()
-        migrationHelper.runMigrationsAndValidate(name, 2, true, LibraryDatabase.MIGRATION_1_2).close()
-        val migrated = Room.databaseBuilder(context, LibraryDatabase::class.java, name).addMigrations(LibraryDatabase.MIGRATION_1_2).build()
+        val migrations = arrayOf(LibraryDatabase.MIGRATION_1_2, LibraryDatabase.MIGRATION_2_3)
+        migrationHelper.runMigrationsAndValidate(name, 3, true, *migrations).close()
+        val migrated = Room.databaseBuilder(context, LibraryDatabase::class.java, name).addMigrations(*migrations).build()
         try {
             val restored = migrated.libraryDao().track(1)!!
             assertTrue(restored.isFavorite)
             assertEquals("", restored.previewUrl)
+            val restoredPlaylist = migrated.libraryDao().playlist(4)!!
+            assertEquals("Saved", restoredPlaylist.name)
+            assertNull(restoredPlaylist.coverUri)
+            assertEquals(1L, migrated.libraryDao().playlistTracks(4).first().single().id)
         } finally { migrated.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun selectedCoverIsReadableFromPlaylistAndList() = runTest {
+        val uri = "content://media/cover/47"
+        val id = dao.createPlaylist(PlaylistEntity(name = "With art", description = "Description", coverUri = uri))
+        val repository = RoomLibraryRepository(dao, ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver)
+        assertEquals(uri, repository.observePlaylist(id).first()!!.coverUri)
+        assertEquals(uri, repository.playlists.first().single().playlist.coverUri)
+    }
+
+    @Test fun addingAStaleTrackToPlaylistDoesNotRestoreItsRemovedFavoriteFlag() = runTest {
+        val playlist = dao.createPlaylist(PlaylistEntity(name = "Keep", description = ""))
+        val track = TrackEntity(9, "Song", "Artist", 90000, "", isFavorite = true)
+        dao.setFavorite(track, true)
+        dao.setFavorite(track, false)
+        assertNull(dao.track(track.id))
+        dao.addTrack(playlist, track)
+        assertFalse(dao.playlistTracks(playlist).first().single().isFavorite)
     }
 }

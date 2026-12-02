@@ -49,7 +49,9 @@ internal fun SettingsScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
         }
         SettingsRow(R.string.contact_developers, R.drawable.figma_support) {
             launch(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null))
-                .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, message))
+                .putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                .putExtra(Intent.EXTRA_TEXT, message))
         }
         SettingsRow(R.string.user_agreement, R.drawable.figma_chevron) {
             launch(Intent(Intent.ACTION_VIEW, Uri.parse(agreement)))

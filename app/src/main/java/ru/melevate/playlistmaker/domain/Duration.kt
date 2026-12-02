@@ -1,4 +1,4 @@
-package ru.melevate.playlistmaker.ui
+package ru.melevate.playlistmaker.domain
 
 fun formatDuration(durationMs: Long): String {
     val seconds = durationMs.coerceAtLeast(0) / 1000

@@ -19,15 +19,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import ru.melevate.playlistmaker.R
 import ru.melevate.playlistmaker.domain.Track
+import ru.melevate.playlistmaker.domain.formatDuration
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrackScreen(track: Track) {
     val model = libraryModel()
-    val stored = libraryData(remember(model, track.id) { model.observeTrack(track.id) }, null, model)
+    val storedState by remember(model, track.id) { model.observeTrack(track.id) }
+        .collectAsStateWithLifecycle(initialValue = LoadState.Loading)
+    if (storedState is LoadState.Error) ReadError(model::retryReads)
+    val stored = (storedState as? LoadState.Data)?.value
+    val isFavorite = stored?.isFavorite == true
+    val operation by model.operation.collectAsStateWithLifecycle()
+    var pendingFavorite by remember(track.id) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(isFavorite, operation, pendingFavorite) {
+        if (isFavorite == pendingFavorite || operation == LibraryOperation.Error) pendingFavorite = null
+    }
     val playlists = libraryData(model.playlists, emptyList(), model)
     LibraryOperationEffect(model)
     var showSheet by remember(track.id) { mutableStateOf(false) }
@@ -121,9 +132,17 @@ fun TrackScreen(track: Track) {
                         else -> Icon(Icons.Default.PlayArrow, null, Modifier.size(48.dp))
                     }
                 }
-                val favorite = stored?.isFavorite == true
+                val favorite = pendingFavorite ?: isFavorite
                 val favoriteLabel = stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite)
-                FilledTonalIconButton(onClick = { model.toggleFavorite(track) }, modifier = Modifier.size(52.dp)) {
+                FilledTonalIconButton(
+                    onClick = {
+                        pendingFavorite = !favorite
+                        model.setFavorite(track, !favorite)
+                    },
+                    enabled = storedState is LoadState.Data && pendingFavorite == null &&
+                        operation != LibraryOperation.Working && operation != LibraryOperation.Error,
+                    modifier = Modifier.size(52.dp),
+                ) {
                     if (favorite) Icon(Icons.Filled.Favorite, favoriteLabel, tint = MaterialTheme.colorScheme.primary)
                     else FrameIcon(R.drawable.figma_heart, favoriteLabel)
                 }
@@ -137,7 +156,7 @@ fun TrackScreen(track: Track) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.duration), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatDuration(track.durationMs))
+                Text(track.formattedDuration)
             }
         }
     }

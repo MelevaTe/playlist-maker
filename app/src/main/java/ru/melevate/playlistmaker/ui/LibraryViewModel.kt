@@ -47,9 +47,15 @@ class LibraryViewModel(
     val operation = mutableOperation.asStateFlow()
     private var job: Job? = null
     private var retry: (() -> Unit)? = null
-    private fun perform(success: LibraryOperation, action: suspend () -> Unit) {
+    private var cancelOnLeave = true
+    private fun perform(
+        success: LibraryOperation,
+        cancelOnLeave: Boolean = true,
+        action: suspend () -> Unit,
+    ) {
         if (job?.isActive == true) return
-        retry = { perform(success, action) }
+        this.cancelOnLeave = cancelOnLeave
+        retry = { perform(success, cancelOnLeave, action) }
         job = viewModelScope.launch {
             mutableOperation.value = LibraryOperation.Working
             try { action(); mutableOperation.value = success }
@@ -60,12 +66,20 @@ class LibraryViewModel(
     fun retryOperation() { retry?.invoke() }
     fun consumeOperation() { mutableOperation.value = LibraryOperation.Idle; retry = null }
     fun cancelOperation() { job?.cancel(); job = null; consumeOperation() }
+    fun leaveScreen() {
+        if (cancelOnLeave) cancelOperation()
+    }
+
     fun deletePlaylist(id: Long) = perform(LibraryOperation.Deleted(id)) { repository.deletePlaylist(id) }
     fun removeTrack(playlistId: Long, trackId: Long) = perform(LibraryOperation.Done) { repository.removeTrack(playlistId, trackId) }
     fun merge(source: Playlist, target: Playlist) = perform(LibraryOperation.Merged(source.name, target.name)) { repository.merge(source.id, target.id) }
-    fun toggleFavorite(track: Track) = perform(LibraryOperation.Done) { repository.toggleFavorite(track) }
+    fun setFavorite(track: Track, favorite: Boolean) = perform(LibraryOperation.Done, cancelOnLeave = false) {
+        repository.setFavorite(track, favorite)
+    }
     fun addTrack(playlistId: Long, track: Track) = perform(LibraryOperation.Done) { repository.addTrack(playlistId, track) }
-    fun create(name: String, description: String) {
-        if (name.isNotBlank()) perform(LibraryOperation.Created) { repository.createPlaylist(name.trim(), description.trim()) }
+    fun create(name: String, description: String, coverUri: String? = null) {
+        if (name.isNotBlank()) perform(LibraryOperation.Created) {
+            repository.createPlaylist(name.trim(), description.trim(), coverUri)
+        }
     }
 }

@@ -59,4 +59,9 @@
     <string name="playlist_actions">Действия с плейлистом</string>
     <string name="playlist_name_required">Название*</string>
     <string name="create_playlist">Создать</string>
+    <string name="search_server_error">Сервис поиска временно недоступен.</string>
+    <string name="search_unexpected_error">Не удалось загрузить результаты поиска.</string>
+    <string name="playlist_cover">Обложка плейлиста</string>
+    <string name="choose_playlist_cover">Выбрать обложку плейлиста</string>
+    <string name="change_playlist_cover">Изменить обложку плейлиста</string>
 </resources>
